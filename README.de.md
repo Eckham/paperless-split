@@ -11,6 +11,10 @@ lädt die fertigen Dokumente über die Paperless-API hoch.
 Dies ist die deutsche Kurzfassung mit der Bedienungsanleitung. Installation, Einstellungen und alles Weitere stehen
 auf Englisch in [README.md](README.md) und unter [docs/](docs/).
 
+**Erklärvideo** auf YouTube:
+
+[![PaperlessSplit: one scan, fifty documents for paperless-ngx](https://img.youtube.com/vi/qKxcZUF309A/hqdefault.jpg)](https://youtu.be/qKxcZUF309A)
+
 > [!WARNING]
 > **PaperlessSplit hat keinen eigenen Login.** Wer den Port erreicht, kann jede gescannte Seite lesen und Dokumente
 > nach Paperless schicken. In der Grundeinstellung ist der Port nur an `127.0.0.1` gebunden. Vor der Freigabe im
