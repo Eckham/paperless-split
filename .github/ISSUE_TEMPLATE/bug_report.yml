@@ -1,0 +1,46 @@
+name: Bug report
+description: Something does not work as described
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please do not attach scans of real documents. A made-up page that shows the problem is enough.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, what happened instead?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: PaperlessSplit version
+      description: Image tag, or the commit if you build it yourself
+    validations:
+      required: true
+  - type: input
+    id: paperless
+    attributes:
+      label: paperless-ngx version
+  - type: dropdown
+    id: source
+    attributes:
+      label: Where did the batch come from?
+      options:
+        - PDF upload
+        - Scanner (eSCL/AirScan)
+        - Inbox folder
+        - Does not matter
+  - type: input
+    id: scanner
+    attributes:
+      label: Scanner model
+      description: Only if the problem involves scanning
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: Output of `docker compose logs --tail=100`, with tokens and personal data removed
+      render: text

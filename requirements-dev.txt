@@ -1,0 +1,3 @@
+# Only for tests and lint (image paperless-split:test, see Dockerfile.test)
+pytest==9.2.0
+ruff==0.17.5

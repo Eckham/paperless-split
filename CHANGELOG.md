@@ -1,0 +1,21 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-01
+
+First public release.
+
+- Batches from three sources: scanning from the browser via eSCL/AirScan (feeder and flatbed), PDF upload, and an
+  inbox folder for document scanners
+- Interleaving of front and back sides scanned in two passes, with detection of double feeds
+- AI suggestions for split points (Anthropic API) with a cost limit per batch
+- Review with rotate, delete, move, crop, undo/redo, keyboard operation and a wide view
+- Blank page detection, deskewing and contrast enhancement for faint print, all lossless and without AI
+- AI sort on request: reading order and upright pages, for the whole batch or a marked range, with undo
+- Dividing a batch in two
+- Import into paperless-ngx with optional tags for a classifier, a source note, duplicate handling and retry
+- German and English interface, messages and prompts

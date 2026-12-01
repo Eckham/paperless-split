@@ -1,0 +1,33 @@
+# PaperlessSplit. Copy .env.example to .env, fill in the two keys, then: docker compose up -d
+#
+# The app has no login of its own. The port is therefore bound to 127.0.0.1 only: put a reverse proxy with
+# authentication in front of it before others can reach it (see docs/reverse-proxy.md and SECURITY.md).
+services:
+  paperless-split:
+    image: ghcr.io/eckham/paperless-split:latest
+    # "docker compose up -d --build" builds the image from this directory instead of pulling it
+    build: .
+    restart: unless-stopped
+    # A host directory given as DATA_PATH must be writable for this user
+    user: "${PUID:-1000}:${PGID:-1000}"
+    # All settings come from .env; .env.example lists every variable
+    env_file: .env
+    # Batches, images and the cost ledger. Default: a Docker volume. DATA_PATH=/some/host/path uses a directory.
+    volumes:
+      - ${DATA_PATH:-paperless-split-data}:/data
+    ports:
+      - "127.0.0.1:${PORT:-8080}:8080"
+    # Upper bound as a safeguard: rendering and PDF handling need a few hundred MB for large batches
+    mem_limit: 1536m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/api/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  paperless-split-data:

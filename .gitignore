@@ -1,0 +1,10 @@
+.env
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.venv/
+*.bak
+# Betrieb dieses einen Servers, nicht Teil des Projekts
+docker-compose.override.yml
+CLAUDE.local.md

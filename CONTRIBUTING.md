@@ -1,0 +1,84 @@
+# Contributing
+
+Thanks for looking into the code. This is a hobby project, so answers may take a while, but bug reports, device
+reports and pull requests are welcome.
+
+## Before you start
+
+- For anything larger than a fix, open an issue first and describe what you want to do.
+- Never attach scans of real documents to issues or tests. A drawn page that shows the problem is enough; the
+  tests build all their pages themselves (`tests/conftest.py`).
+
+## Running the checks
+
+```bash
+tools/test.sh          # ruff, pytest and node --test, all in containers
+tools/test.sh python   # only ruff + pytest
+tools/test.sh js       # only the JavaScript checks
+```
+
+Only Docker is needed on the host. CI runs the same script.
+
+To look at the interface, start a throwaway instance with its own data directory:
+
+```bash
+docker build -t paperless-split:dev .
+docker run --rm -p 127.0.0.1:18080:8080 -v "$PWD/tmp-data":/data paperless-split:dev
+```
+
+Without an API key the analysis fails with a message and the batch goes to review, which is enough for most work
+on the interface.
+
+## Layout
+
+| Path | Content |
+|---|---|
+| `app/main.py` | FastAPI: REST API under `/api`, static interface |
+| `app/config.py` | settings from environment variables |
+| `app/models.py` | data model (batch, page, document) and the rules of splitting |
+| `app/store.py` | storage: `state.json`, `merged.pdf` and images per batch |
+| `app/jobs.py` | background work: scanning, preparation, analysis, sorting, dividing, import, clean-up |
+| `app/scanner.py` | scanner via eSCL |
+| `app/inbox.py` | inbox folder |
+| `app/pdf_ops.py`, `app/blank.py`, `app/skew.py`, `app/contrast.py` | PDF handling and page measurements, all without AI |
+| `app/splitter.py`, `app/sorter.py` | AI split and AI sort via the Anthropic SDK |
+| `app/paperless.py` | Paperless API |
+| `app/messages.py`, `app/ai_texts.py` | server messages and request texts in every language |
+| `prompts/<language>/` | system prompts |
+| `app/static/` | interface: HTML, CSS, JavaScript modules without a build step |
+| `app/static/js/locales/` | interface texts per language |
+| `tests/`, `tests/js/` | pytest and `node --test` |
+| `tools/` | test script and measurement tools for the AI part |
+
+[CLAUDE.md](CLAUDE.md) describes the architecture and a list of pitfalls in more detail. It is written for AI
+coding assistants but reads just as well for humans.
+
+## Rules
+
+- **Never re-encode pages.** PDFs are only reordered, rotated and cut with pikepdf; scanned JPEGs are embedded
+  unchanged. Rendering is for previews and the AI only.
+- **No visible text in the code.** Interface texts go through `t()` with entries in **every** catalogue under
+  `app/static/js/locales/`. Server messages are `M("code", …)` with an entry per language in `app/messages.py`.
+  The tests check that the catalogues match.
+- **Rules that exist twice stay in sync.** The review model lives in `app/models.py` and
+  `app/static/js/reviewmodel.js`, the contrast calculation in `app/contrast.py` and `contrastmodel.js`, the crop
+  validation in `models.validate_crop` and `cropmodel.js`. Change both, and both test suites.
+- **Texts never go through `innerHTML`.** Batch names and AI texts are foreign input; use `h()` from `dom.js`.
+- **No secrets** in code, logs or the repository.
+- Changes to prompts or to the fields of the AI answers change what the model does. Measure before and after with
+  `tools/compare_split.py` and `tools/compare_sort.py` and put the numbers into the pull request.
+- Keep `state.json` readable by older versions' data: new fields need defaults. A change that breaks old files
+  needs a migration and a higher `schema_version`.
+
+## Adding a language
+
+1. `app/static/js/locales/<code>.js` with the same keys as `en.js`, and register it in `i18n.js`.
+2. A text per message in `app/messages.py` and per key in `app/ai_texts.py`; add the code to `LANGUAGES`.
+3. `prompts/<code>/` with the three prompts. Keep field names and values of the answers unchanged.
+4. Measure the prompts on real batches with the comparison tools.
+
+## Style
+
+Python is formatted and linted with ruff (line length 120). JavaScript follows the existing code: ES modules,
+two spaces, single quotes, pure functions in the `*model.js` files so that they can be tested without a DOM.
+Comments explain why, not what.

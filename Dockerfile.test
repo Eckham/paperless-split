@@ -1,0 +1,6 @@
+# Test image: the runtime image plus pytest and ruff. Built and used by tools/test.sh.
+FROM paperless-split:latest
+USER root
+COPY requirements-dev.txt ./
+RUN pip install --no-cache-dir --disable-pip-version-check --root-user-action=ignore -r requirements-dev.txt
+USER 1000:1000

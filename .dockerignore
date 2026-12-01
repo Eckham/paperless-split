@@ -1,0 +1,9 @@
+.git
+.env
+tests
+tools
+design-artifact
+**/__pycache__
+*.md
+!prompts/*.md
+.github
