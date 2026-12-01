@@ -5,6 +5,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-01
+
+- Other AI providers besides Anthropic, chosen with `AI_PROVIDER`: `openai` for the OpenAI API and every server
+  that speaks its Chat Completions dialect (`OPENAI_BASE_URL`), and `ollama` for a local model. Both are
+  **experimental**: they are tested against fakes only and not yet measured on real batches. Existing
+  installations keep running unchanged. See [docs/configuration.md](docs/configuration.md#ai-provider)
+- The settings name the provider, where the page images go, and whether the model can be used; a model without a
+  price shows no cost
+- Changed: AI error messages name the provider. `GET /api/status` reports the AI connection as `connections.ai`
+  (was `connections.anthropic`) and, like `GET /api/config`, names the provider (`ai_provider`, `ai_host`,
+  `ai_free`). `state.json` gains `ai.provider`
 - Updated dependencies (anthropic 2.14, fastapi 0.165, httpx 0.29, pikepdf 10.18.3, pydantic 2.14.4, uvicorn 0.55)
   and the GitHub Actions used for CI and releases
 
