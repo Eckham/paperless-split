@@ -1,6 +1,6 @@
 # Runtime dependencies, pinned versions. To update: change the version, run tools/test.sh.
 anthropic==2.9.0
-fastapi==0.163.1
+fastapi==0.165.0
 httpx==0.28.1
 pikepdf==10.18.2
 pillow==13.0.0
