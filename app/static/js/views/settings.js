@@ -4,6 +4,7 @@ import { api } from '../api.js';
 import { fmt, appendTo, h, hint, clear, statusBadge } from '../dom.js';
 import { feederText } from '../scanner.js';
 import { t } from '../i18n.js';
+import * as ai from '../aimodel.js';
 
 const EFFORT = ['low', 'medium', 'high', 'xhigh', 'max'];
 
@@ -15,10 +16,37 @@ function valueList(cssClass, pairs) {
   return h('dl', { class: cssClass }, pairs.filter(Boolean).map(([name, value]) => [h('dt', {}, name), h('dd', {}, value)]));
 }
 
-function connection(name, state, goodText, detail) {
+function connection(name, state, goodText, detail, problemText = t('settings.not_connected')) {
   return h('div', { class: 'connection' },
-    h('div', { class: 'row' }, h('span', {}, name), state.ok ? statusBadge('good', goodText, 'tick') : statusBadge('error', t('settings.not_connected'), 'cross')),
+    h('div', { class: 'row' }, h('span', {}, name), state.ok ? statusBadge('good', goodText, 'tick') : statusBadge('error', problemText, 'cross')),
     h('span', { class: 'small', style: `color: var(${state.ok ? '--text-2' : '--error-text'})` }, state.ok ? detail : state.message));
+}
+
+function effortText(effort) {
+  if (!effort) return t('ai.model_default');
+  return EFFORT.includes(effort) ? t(`settings.effort.${effort}`) : effort;
+}
+
+/** Content of the card "AI costs". A model without a price shows what was analysed, and amounts only from before. */
+function costs(s) {
+  const m = s.costs_month;
+  const counted = `${t('settings.analyses', { n: m.analyses })} · ${fmt.pages(m.pages)}`;
+  if (s.ai_free) {
+    return [
+      values(
+        [fmt.month(m.month), m.usd ? `${fmt.usd(m.usd)} · ${counted}` : counted],
+        s.costs_total_usd ? [t('settings.total'), fmt.usd(s.costs_total_usd)] : null),
+      h('p', { class: 'muted small' }, t('ai.costs_free'))];
+  }
+  const [input, output] = s.prices;
+  return [
+    values(
+      [fmt.month(m.month), `${fmt.usd(m.usd)} · ${counted}`],
+      [t('settings.average'), m.pages ? t('settings.per_100', { amount: fmt.usd((m.usd / m.pages) * 100) }) : t('settings.no_analysis')],
+      [t('settings.total'), fmt.usd(s.costs_total_usd)]),
+    h('p', { class: 'muted small' }, t('settings.costs_text')),
+    ai.experimental(s) ? h('p', { class: 'muted small' },
+      t('ai.costs_prices_before'), h('code', {}, '.env'), t('ai.costs_prices_after', { input: fmt.usd(input), output: fmt.usd(output) })) : null];
 }
 
 function scannerConnection(g) {
@@ -101,12 +129,11 @@ export async function showSettings(container, context) {
       type: 'button', class: 'button', style: 'align-self: flex-start',
       onclick: async () => { reviewButton.disabled = true; reviewButton.textContent = t('settings.checking'); await load(true); },
     }, t('settings.check_connections'));
-    const m = s.costs_month;
     appendTo(clear(tiles),
       h('section', { class: 'card', 'aria-label': t('settings.connections'), style: 'gap: 16px' },
         h('h2', {}, t('settings.connections')),
         connection('Paperless', v.paperless, t('settings.connected'), t('settings.paperless_detail', { url: s.paperless_base_url, version: v.paperless.version || t('scanner.feeder.unknown') })),
-        connection(t('settings.anthropic'), v.anthropic, t('settings.key_valid'), t('settings.model_reachable', { model: s.model })),
+        connection(ai.connectionName(s), v.ai, ai.goodText(s), ai.connectionDetail(s), ai.problemText(v.ai)),
         scannerConnection(s.scanner),
         h('span', { class: 'muted tiny' }, t('settings.last_checked', { date: fmt.date(v.checked_at) })),
         reviewButton),
@@ -135,13 +162,16 @@ export async function showSettings(container, context) {
       h('section', { class: 'card', 'aria-label': t('processing.ai_analysis') },
         h('h2', {}, t('processing.ai_analysis')),
         values(
+          [t('settings.provider'), ai.providerName(s)],
           [t('settings.model'), s.model],
-          [t('settings.effort_label'), EFFORT.includes(s.effort) ? t(`settings.effort.${s.effort}`) : s.effort],
+          [t('settings.effort_label'), effortText(s.effort)],
           [t('settings.per_request'), t('settings.window', { n: s.window, pages: fmt.pages(s.overlap) })],
           [t('settings.image_size'), t('settings.edge', { px: s.image_px })],
-          [t('settings.cost_limit'), fmt.usd(s.cost_limit_usd)],
-          [t('settings.threshold'), t('settings.dark_ratio', { percent: fmt.percent(s.blank_threshold) })]),
-        h('p', { class: 'muted small' }, t('settings.ai_text'))),
+          [t('settings.cost_limit'), s.ai_free ? t('ai.no_limit') : fmt.usd(s.cost_limit_usd)],
+          [t('settings.threshold'), t('settings.dark_ratio', { percent: fmt.percent(s.blank_threshold) })],
+          s.ollama_num_ctx ? [t('ai.context'), t('ai.tokens', { n: fmt.num(s.ollama_num_ctx) })] : null),
+        h('p', { class: 'muted small' }, t('settings.ai_text', { target: ai.target(s) })),
+        ai.experimental(s) ? h('div', { class: 'rejected' }, h('span', {}, h('strong', {}, t('ai.experimental_title')), ' ', t('ai.experimental'))) : null),
       h('section', { class: 'card', 'aria-label': t('import.heading') },
         h('h2', {}, t('import.heading')),
         values(
@@ -159,11 +189,7 @@ export async function showSettings(container, context) {
         h('button', { type: 'button', class: 'button', style: 'align-self: flex-start', onclick: cleanUp }, t('settings.cleanup'))),
       h('section', { class: 'card', 'aria-label': t('settings.costs') },
         h('h2', {}, t('settings.costs')),
-        values(
-          [fmt.month(m.month), `${fmt.usd(m.usd)} · ${t('settings.analyses', { n: m.analyses })} · ${fmt.pages(m.pages)}`],
-          [t('settings.average'), m.pages ? t('settings.per_100', { amount: fmt.usd((m.usd / m.pages) * 100) }) : t('settings.no_analysis')],
-          [t('settings.total'), fmt.usd(s.costs_total_usd)]),
-        h('p', { class: 'muted small' }, t('settings.costs_text'))));
+        costs(s)));
   }
 
   load(false);

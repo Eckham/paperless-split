@@ -4,6 +4,7 @@ import { api } from '../api.js';
 import { fmt, appendTo, h, hint, clear, icon, backLink } from '../dom.js';
 import * as sort from '../sortmodel.js';
 import { t } from '../i18n.js';
+import { showsCost } from '../aimodel.js';
 import { batchName } from '../batchname.js';
 
 const INTERVAL_MS = 1500;
@@ -90,7 +91,7 @@ function steps(s, config) {
     listing.push(step('running', sort.stepTitle(s.sort), sort.progressText(p, config.model, onlyRange),
       progressBar(t('processing.sort'), p.done, p.total)));
   } else if (sort.isApplied(s.sort)) {
-    listing.push(step('good', sort.stepTitle(s.sort, true), `${sort.tally(s.sort)} · ${t('batches.ai_cost', { amount: fmt.usd(s.sort.cost_usd) })}`));
+    listing.push(step('good', sort.stepTitle(s.sort, true), showsCost(config, s.sort.cost_usd) ? `${sort.tally(s.sort)} · ${t('batches.ai_cost', { amount: fmt.usd(s.sort.cost_usd) })}` : sort.tally(s.sort)));
   }
 
   const inRange = onlyRange && s.sort.analysis_pending;
@@ -105,7 +106,9 @@ function steps(s, config) {
   } else if (s.ai.error) listing.push(step('error', t('processing.analysis_error'), t('processing.analysis_error_text', { error: s.ai.error })));
   else {
     listing.push(step('good', t('processing.analysis'),
-      t('processing.analysis_text', { documents: fmt.documents(k.documents), n: k.uncertain, costs: t('batches.ai_cost', { amount: fmt.usd(s.ai.cost_usd) }) })));
+      showsCost(config, s.ai.cost_usd)
+        ? t('processing.analysis_text', { documents: fmt.documents(k.documents), n: k.uncertain, costs: t('batches.ai_cost', { amount: fmt.usd(s.ai.cost_usd) }) })
+        : t('processing.analysis_text_free', { documents: fmt.documents(k.documents), n: k.uncertain })));
   }
 
   if (!s.ai.error || !complete) {

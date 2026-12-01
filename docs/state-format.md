@@ -35,7 +35,7 @@ tmp/                        uploads in progress
 | `suggestion[]` | the pages as the AI suggested them, for "Reset to AI suggestion" |
 | `documents[]` | fixed when the import starts: pages, rotations, crops, status, Paperless task and document ID |
 | `sort` | the last AI sort: affected range, moved and rotated pages, the state before for undo, cost |
-| `ai` | model, tokens, cost and error of the last full analysis |
+| `ai` | provider, model, tokens, cost and error of the last full analysis |
 | `scan` | while scanning: bundles with their page counts, the current run and its outcome |
 
 Messages are stored as a code with values (`{"code": "scan.cancelled", "values": {}}`) and translated when they

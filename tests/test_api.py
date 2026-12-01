@@ -6,9 +6,11 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from app import jobs
+from app import jobs, llm
 from app.config import Settings
+from app.llm import AiError
 from app.main import create_app
+from app.messages import M
 from app.models import BatchStatus, Bundle, DocStatus
 from app.store import Store
 from tests.conftest import SCANNER_URL, FakeDevice, make_pdf, scan_jpeg, weak_evidence
@@ -305,7 +307,7 @@ def test_message_of_a_sort_without_effect_ends_with_the_next_change(environment,
     sid = in_review(environment, tmp_path)
     assert client.post(f"/api/batches/{sid}/sort", headers=HEADERS).status_code == 202
     jobs.sort_batch(store, settings, sid, sorter_factory(), factory(lambda p: []))  # no API key
-    assert "API-Schlüssel" in client.get(f"/api/batches/{sid}").json()["sort"]["error"]
+    assert "kein Schlüssel hinterlegt" in client.get(f"/api/batches/{sid}").json()["sort"]["error"]
 
     pages = [{"id": i} for i in range(1, 7)]
     assert client.put(f"/api/batches/{sid}/review", headers=HEADERS, json={"pages": pages}).status_code == 200
@@ -345,8 +347,55 @@ def test_status_without_credentials(environment) -> None:
         not data["connections"]["paperless"]["ok"]
         and "PAPERLESS_API_TOKEN" in data["connections"]["paperless"]["message"]
     )
-    assert not data["connections"]["anthropic"]["ok"]
+    assert not data["connections"]["ai"]["ok"]
+    assert "ANTHROPIC_API_KEY" in data["connections"]["ai"]["message"]
+    assert (data["ai_provider"], data["ai_host"], data["ai_free"]) == ("anthropic", "", False)
     assert data["costs_month"]["usd"] == 0.0
+
+
+def test_status_asks_the_configured_provider(environment, settings, store, monkeypatch) -> None:
+    class Fake:
+        def __init__(self, error: AiError | None = None) -> None:
+            self.error = error
+
+        def check(self) -> None:
+            if self.error:
+                raise self.error
+
+    def status(provider: Fake, **changes) -> dict:
+        changed = replace(settings, paperless_api_token="", **changes)
+        monkeypatch.setattr(llm, "create", lambda s: provider)
+        with TestClient(create_app(changed, jobs.Worker(changed, store))) as client:
+            return client.get("/api/status").json()
+
+    ollama = {"ai_provider": "ollama", "model": "bild:7b", "effort": "", "ollama_base_url": "http://ollama:11434"}
+    data = status(Fake(), **ollama)
+    assert data["connections"]["ai"] == {"ok": True, "message": "", "kind": ""}
+    assert (data["ai_provider"], data["ai_host"], data["ai_free"], data["model"]) == (
+        "ollama",
+        "ollama:11434",
+        True,
+        "bild:7b",
+    )
+    assert data["ollama_num_ctx"] == 16384 and data["prices"] == [0.0, 0.0] and data["effort"] == ""
+
+    data = status(Fake(AiError(M("ai.no_vision", model="bild:7b"))), **ollama)
+    assert not data["connections"]["ai"]["ok"] and "keine Bilder lesen" in data["connections"]["ai"]["message"]
+    assert data["connections"]["ai"]["kind"] == "model"
+    label = M("ai.provider.ollama")
+    assert status(Fake(AiError(M("ai.key_invalid", provider=label))), **ollama)["connections"]["ai"]["kind"] == "key"
+    assert status(Fake(AiError(M("ai.unreachable", provider=label))), **ollama)["connections"]["ai"]["kind"] == ""
+
+    data = status(Fake(), **(ollama | {"ollama_base_url": ""}))
+    assert data["connections"]["ai"]["message"] == "Keine Adresse hinterlegt (OLLAMA_BASE_URL)."
+
+    openai = {"ai_provider": "openai", "model": "gpt-test", "effort": "", "price_input": 0.25, "price_output": 2.0}
+    data = status(Fake(), openai_api_key="sk-test", **openai)
+    assert (data["ai_host"], data["ai_free"], data["ollama_num_ctx"]) == ("api.openai.com", False, None)
+    data = status(Fake(), openai_base_url="http://llm.example.org:1234/v1", **openai)
+    assert data["connections"]["ai"]["ok"] and data["ai_host"] == "llm.example.org:1234"
+    data = status(Fake(), **openai)
+    assert data["connections"]["ai"]["message"] == "Kein API-Schlüssel hinterlegt (OPENAI_API_KEY)."
 
 
 def test_config_for_the_interface(environment) -> None:

@@ -73,6 +73,9 @@ test('every fixed key in the code is in the catalogue', () => {
     ...['low', 'medium', 'high', 'xhigh', 'max'].map((w) => `settings.effort.${w}`),
     ...['white', 'paper', 'off'].map((w) => `contrast.name.${w}`),
     ...['pages_running', 'pages_done', 'range_running', 'range_done'].map((w) => `sort.step.${w}`),
+    ...['anthropic', 'openai', 'compatible', 'ollama'].flatMap((w) => [`ai.target.${w}`, `ai.connection.${w}`]),
+    ...['anthropic', 'openai', 'ollama'].map((w) => `ai.provider.${w}`),
+    'ai.key_invalid', 'ai.model_unsuitable',
   ];
   for (const key of assembled) assert.ok(key in base, `fehlt im Katalog: ${key}`);
 });

@@ -1,7 +1,7 @@
 # Troubleshooting
 
 `docker compose logs --tail=50` shows what the service is doing. "Settings" → "Check connections" tests Paperless
-and the Anthropic API.
+and the AI provider.
 
 | Symptom | Cause and remedy |
 |---|---|
@@ -16,6 +16,10 @@ and the Anthropic API.
 | Batch stays in "Preparing" or "AI analysis running" | Look at the log. After a restart of the container the service resumes unfinished batches by itself |
 | "AI analysis failed" | Read the message (key, rate limit, timeout, cost limit). In the review, "Restart AI analysis" or split by hand |
 | "The AI's response was cut off" | Lower `SPLIT_WINDOW`; when sorting, mark a smaller range |
+| "The AI's response does not have the requested form" (OpenAI-compatible, Ollama) | The model or the server does not keep to the JSON schema. Use a model that supports structured outputs; with a compatible server check that it supports `response_format` with a JSON schema |
+| "The AI did not deliver exactly one verdict for every page" with Ollama | Usually the prompt did not fit into the context and was cut off (the log warns "context … is full"). Raise `OLLAMA_NUM_CTX` or lower `SPLIT_WINDOW` |
+| "The model … cannot read images" | `SPLIT_MODEL` names a text-only model. Pull and set a vision model |
+| Ollama: "did not respond in time" | The first request also loads the model. Raise `AI_TIMEOUT_SECONDS`, lower `SPLIT_WINDOW` |
 | "The scanner cannot be reached" | Device off, asleep or at a different address. Test: `curl http://<address>/eSCL/ScannerStatus` |
 | "The scanner is busy" | A job is running at the device (copy, scan from another computer). Wait and start again |
 | "Scan interrupted" / paper jam | Clear the jam, put the remaining sheets back, "Continue scanning". Compare the number of thumbnails with the paper |

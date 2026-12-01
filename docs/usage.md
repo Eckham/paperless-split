@@ -138,8 +138,10 @@ has started, the split is fixed. Imported batches are deleted after 30 days.
 
 ## Privacy and costs
 
-For the split suggestions, downscaled images of all non-blank pages go to the Anthropic API. The originals stay
-on your server. The overview shows the cost per batch, "Settings" the total. A cost limit per batch
+For the split suggestions, downscaled images of all non-blank pages go to the configured AI provider: by default
+the Anthropic API, otherwise the service or the Ollama server you set
+([configuration.md](configuration.md#ai-provider)). "Settings" names where they go. The originals stay on your
+server. The overview shows the cost per batch, "Settings" the total. A cost limit per batch
 (`SPLIT_MAX_COST_USD`, default 2 $) stops the analysis; the batch can then still be split by hand.
 
 "Sort pages (AI)" sends the same downscaled images again (rotated pages twice) and then, as text, what the AI
@@ -147,4 +149,5 @@ read on each page (sender, date, numbers, first and last words). It uses the sam
 
 Measured in November 2026 on real household paperwork with `claude-haiku-5-5` at effort `high`: about 0.03 US
 cents per page for splitting and about 0.1 cents per page for sorting. `claude-sonnet-5-5` cost about fifteen
-times as much per page and found the same split points in a small sample.
+times as much per page and found the same split points in a small sample. There are no measurements for other
+providers; with a model that has no price (Ollama) no cost is counted and the cost limit does not apply.

@@ -24,11 +24,11 @@ import sys
 from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 
-from app import jobs, pdf_ops
+from app import jobs, llm, pdf_ops
 from app.config import Settings
 from app.messages import LANGUAGES
 from app.models import REASON_BLANK, REASON_SEPARATOR, Batch, BatchStatus
-from app.splitter import AiError, AnthropicAsker, AskFn, Usage, analyze, new_client
+from app.splitter import AiError, Asker, AskFn, Usage, analyze
 
 
 @dataclass
@@ -113,8 +113,7 @@ def asker_for(settings: Settings, data_dir: Path, batch: Batch) -> AskFn:
     # Prompts and reasons in the language of the run (--language, otherwise DEFAULT_LANGUAGE)
     language = settings.default_language
     prompt = settings.prompt("split_prompt", language)
-    client = new_client(settings.anthropic_api_key)
-    return AnthropicAsker(client, settings.model, settings.effort, prompt, image_for, language)
+    return Asker(llm.create(settings), settings.effort, prompt, image_for, language)
 
 
 def with_setting(base: Settings, text: str) -> Settings:
@@ -143,8 +142,8 @@ def main() -> int:
     base = Settings.from_env()
     if args.language:
         base = replace(base, default_language=args.language)
-    if not base.anthropic_api_key:
-        print("ANTHROPIC_API_KEY is missing.", file=sys.stderr)
+    if not base.ai_ready:
+        print(str(llm.not_configured(base)), file=sys.stderr)
         return 2
     batch_list = load_batches(base.data_dir, args.all, args.batch)
     if not batch_list:

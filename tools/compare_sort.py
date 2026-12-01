@@ -38,12 +38,12 @@ import time
 from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 
-from app import pdf_ops
+from app import llm, pdf_ops
 from app.config import Settings
 from app.messages import LANGUAGES
 from app.models import Batch, BatchStatus, group_pages
-from app.sorter import READ_CONCURRENCY, AnthropicSorter, moved_pages, sheet_numbers, sort_pages
-from app.splitter import AiError, Usage, new_client
+from app.sorter import READ_CONCURRENCY, Sorter, moved_pages, sheet_numbers, sort_pages
+from app.splitter import AiError, Usage
 
 DISTURBANCES = ("correct", "pairs", "upside_down", "misfed", "backward", "flipped", "scattered")
 
@@ -159,9 +159,8 @@ def measure(
         return pdf_ops.ai_image(image, settings.image_px, turn, page.crop, page.stretch())
 
     sheets = sheet_numbers(disturbed) if batch.source == "inbox" else {}
-    sorter = AnthropicSorter(
-        new_client(settings.anthropic_api_key),
-        settings.model,
+    sorter = Sorter(
+        llm.create(settings),
         settings.effort,
         settings.prompt("sort_profile_prompt", settings.default_language),
         settings.prompt("sort_order_prompt", settings.default_language),
@@ -175,7 +174,7 @@ def measure(
         sorter.read,
         sorter.arrange,
         settings.window,
-        concurrency=READ_CONCURRENCY,
+        concurrency=min(READ_CONCURRENCY, llm.concurrency(settings)),
         sheets=sheets,
     )
     new = [disturbed[position] for position in result.order]
@@ -212,8 +211,8 @@ def main() -> int:
     base = Settings.from_env()
     if args.language:
         base = replace(base, default_language=args.language)
-    if not base.anthropic_api_key:
-        print("ANTHROPIC_API_KEY is missing.", file=sys.stderr)
+    if not base.ai_ready:
+        print(str(llm.not_configured(base)), file=sys.stderr)
         return 2
     batch_list = load_batches(base.data_dir, args.all, args.batch)
     if not batch_list:

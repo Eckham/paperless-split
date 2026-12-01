@@ -14,7 +14,7 @@ Fill in the three required settings in `.env`:
 |---|---|
 | `PAPERLESS_BASE_URL` | address of paperless-ngx as the container reaches it, e.g. `http://paperless:8000` |
 | `PAPERLESS_API_TOKEN` | token of the Paperless user for PaperlessSplit, see [paperless-setup.md](paperless-setup.md) |
-| `ANTHROPIC_API_KEY` | your Anthropic API key |
+| `ANTHROPIC_API_KEY` | your Anthropic API key. For an OpenAI-compatible service or Ollama instead, see [configuration.md](configuration.md#ai-provider) |
 
 Then:
 
@@ -24,7 +24,7 @@ docker compose logs --tail=30
 ```
 
 The interface is at <http://127.0.0.1:8080>. "Settings" → "Check connections" tells you whether Paperless and the
-Anthropic API are reachable and whether the token and the key are valid.
+AI provider are reachable and whether the token and the key are valid.
 
 `docker compose up -d` pulls the image `ghcr.io/eckham/paperless-split`. To build it from the source instead:
 `docker compose up -d --build`.

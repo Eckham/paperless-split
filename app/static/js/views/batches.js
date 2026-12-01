@@ -5,11 +5,12 @@ import { fmt, h, hint, clear, statusBadge, icon } from '../dom.js';
 import { inboxHints, origin, originExtra } from '../inboxmodel.js';
 import { overviewText } from '../sortmodel.js';
 import { t } from '../i18n.js';
+import { showsCost } from '../aimodel.js';
 import { batchName } from '../batchname.js';
 
 const INTERVAL_MS = 4000;
 
-function row(s, onDelete, nameFieldFor) {
+function row(s, onDelete, nameFieldFor, config) {
   const link = `#/batches/${s.id}`;
   let badge, figures, action;
   const p = s.progress || {};
@@ -32,7 +33,9 @@ function row(s, onDelete, nameFieldFor) {
     action = h('a', { class: 'button wide', href: link }, t('batches.view'));
   } else if (s.status === 'review') {
     badge = statusBadge('pending', t('batches.to_review'), 'attention');
-    figures = [`${fmt.pages(s.pages_total)} · ${fmt.documents(s.documents)}`, h('br'), s.ai_error ? t('batches.without_ai') : t('batches.ai_cost', { amount: fmt.usd(s.ai_cost_usd) })];
+    // A model without a price has no cost to show
+    const ai = s.ai_error ? t('batches.without_ai') : showsCost(config, s.ai_cost_usd) ? t('batches.ai_cost', { amount: fmt.usd(s.ai_cost_usd) }) : null;
+    figures = [`${fmt.pages(s.pages_total)} · ${fmt.documents(s.documents)}`, ai ? [h('br'), ai] : null];
     action = h('a', { class: 'button primary wide', href: link }, t('batches.review'));
   } else if (s.status === 'importing') {
     const stuck = s.problems > 0 && s.imported + s.problems === s.documents;
@@ -117,7 +120,7 @@ export async function showBatchList(container, context) {
         h('div', {}, h('a', { class: 'button primary', href: '#/new' }, icon('plus'), t('batches.create_first')))));
       return;
     }
-    for (const s of batch) listing.append(row(s, remove, nameFieldFor));
+    for (const s of batch) listing.append(row(s, remove, nameFieldFor, context.config));
     if (focusAfter) {
       // After renaming the focus stays with the batch (keyboard operation)
       const pen = listing.querySelector(`[data-batch="${focusAfter}"] .pen`);

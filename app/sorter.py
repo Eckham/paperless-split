@@ -6,8 +6,9 @@ more, rotated. Then the service reverses, without AI, the sections that recognis
 the profiles (bundle put into the feeder the wrong way round: last sheet first, back side in front). Finally one
 request, with only the text of all profiles, determines the order in detail.
 
-The control flow is separate from the API (ReadFn, ArrangeFn), so it can be tested without a network. Positions
-are 0-based, page numbers towards the AI are always position + 1.
+The control flow is separate from the API (ReadFn, ArrangeFn), so it can be tested without a network; the
+requests go through a provider (app/llm). Positions are 0-based, page numbers towards the AI are always
+position + 1.
 """
 
 from __future__ import annotations
@@ -19,12 +20,12 @@ from dataclasses import dataclass, field
 from itertools import pairwise
 from typing import Literal
 
-import anthropic
 from pydantic import BaseModel
 
 from .ai_texts import ai_text
+from .llm.base import AiError, Provider, ResponseTruncated, TextPart, Usage
 from .messages import DEFAULT, M, Text
-from .splitter import AiError, ResponseTruncated, Usage, ask_model, page_images
+from .splitter import page_images
 
 TopEdge = Literal["top", "right", "bottom", "left"]
 Role = Literal["first_page", "continuation", "back_side", "attachment", "unclear"]
@@ -39,8 +40,8 @@ WINDOW_MAX = 8
 # The order of a large batch is a long answer with a lot of thinking: more output, more time
 ORDER_MAX_TOKENS = 32000
 ORDER_TIMEOUT_S = 600.0
-# Effort levels of the API, ascending. If the ordering answer is truncated, one level less thinking helps.
-EFFORT_LEVELS = ("low", "medium", "high", "xhigh", "max")
+# If the ordering answer is truncated, one level less thinking helps: the levels come from the provider
+# (Provider.effort_levels).
 # For large batches the ordering request gets at most this effort: with "high", Haiku 5.5 used the whole output
 # limit for thinking on 89 pages and delivered nothing, with "medium" the right order came back.
 # Small batches are ordered with the configured effort; "high" was a little more accurate there (measured 2026-11-28).
@@ -53,7 +54,8 @@ REVERSE_THRESHOLD = 2.5
 REASON_BACKWARD = M("ai.backward")
 PAGE_COUNT = re.compile(r"\d{1,4}")
 AFTER_FIRST = ("continuation", "back_side", "attachment")  # roles that lie behind a first page
-# The service reads this many windows side by side: a large batch would otherwise take many minutes
+# The service reads this many windows side by side: a large batch would otherwise take many minutes.
+# A provider may allow fewer (Provider.concurrency).
 READ_CONCURRENCY = 4
 # What the user can do when an answer ends at the output limit (appended to the message of ask_model)
 HINT_READ = M("ai.hint_read")
@@ -427,13 +429,12 @@ def describe(profiles: Sequence[PageProfile], sheets: dict[int, int] | None = No
     return "\n".join(lines)
 
 
-class AnthropicSorter:
-    """ReadFn and ArrangeFn against the Anthropic API. image_for(position, extra_rotation) returns a page as JPEG."""
+class Sorter:
+    """ReadFn and ArrangeFn against an AI provider. image_for(position, extra_rotation) returns a page as JPEG."""
 
     def __init__(
         self,
-        client: anthropic.Anthropic,
-        model: str,
+        provider: Provider,
         effort: str,
         prompt_profile: str,
         prompt_order: str,
@@ -442,9 +443,8 @@ class AnthropicSorter:
         sheets: dict[int, int] | None = None,
         language: str = DEFAULT,
     ) -> None:
-        self._client = client
+        self._provider = provider
         self._language = language
-        self._model = model
         self._effort = effort
         self._effort_read = effort_read or effort
         self._sheets = sheets or {}
@@ -453,19 +453,17 @@ class AnthropicSorter:
         self._image_for = image_for
 
     def read(self, positions: list[int], extra: dict[int, int]) -> tuple[ProfileResult, Usage]:
-        content = page_images(
+        parts = page_images(
             positions, lambda position: self._image_for(position, extra.get(position, 0)), self._language
         )
         numbers = ", ".join(str(p + 1) for p in positions)
-        content.append({"type": "text", "text": ai_text(self._language, "page_profiles", numbers=numbers)})
-        return ask_model(
-            self._client,
-            self._model,
-            self._effort_read,
+        parts.append(TextPart(ai_text(self._language, "page_profiles", numbers=numbers)))
+        return self._provider.ask(
             self._prompt_profile,
-            content,
+            parts,
             ProfileResult,
             f"AI sort, profiles {positions[0] + 1}-{positions[-1] + 1} ({len(positions)} pages)",
+            effort=self._effort_read,
             # This only reaches the user if a single page was already too much (sort_pages halves before that)
             hint=HINT_READ,
         )
@@ -490,24 +488,25 @@ class AnthropicSorter:
             hint=hint,
             profiles=describe(numbered, sheets, self._language),
         )
-        # For a large batch the thinking can use up the output limit: then retry with less effort
+        # For a large batch the thinking can use up the output limit: then retry with less effort.
+        # An effort the provider does not list (or none at all) is asked once, as configured.
+        levels = self._provider.effort_levels
         tiers = [self._effort]
-        if self._effort in EFFORT_LEVELS:
-            highest = EFFORT_LEVELS.index(self._effort)
-            if len(profiles) > ORDER_FULL_UP_TO:
-                highest = min(highest, EFFORT_LEVELS.index(ORDER_EFFORT_MAX))
-            tiers = list(reversed(EFFORT_LEVELS[: highest + 1]))
+        if self._effort in levels:
+            highest = levels.index(self._effort)
+            if len(profiles) > ORDER_FULL_UP_TO and ORDER_EFFORT_MAX in levels:
+                highest = min(highest, levels.index(ORDER_EFFORT_MAX))
+            tiers = list(reversed(levels[: highest + 1]))
         for no, effort in enumerate(tiers):
             try:
-                reply, usage = ask_model(
-                    self._client.with_options(timeout=ORDER_TIMEOUT_S),
-                    self._model,
-                    effort,
+                reply, usage = self._provider.ask(
                     self._prompt_order,
-                    [{"type": "text", "text": text}],
+                    [TextPart(text)],
                     Ordering,
-                    f"AI sort, order of {len(profiles)} pages (effort {effort})",
+                    f"AI sort, order of {len(profiles)} pages (effort {effort or 'default'})",
+                    effort=effort,
                     max_tokens=ORDER_MAX_TOKENS,
+                    timeout=max(ORDER_TIMEOUT_S, self._provider.timeout),
                     hint=HINT_ORDER,
                 )
             except ResponseTruncated:

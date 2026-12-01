@@ -16,6 +16,13 @@ SCAN_COLORS = ("color", "gray")
 # Values from before the identifiers became English stay valid
 OLD_VALUES = {"farbe": "color", "grau": "gray", "manuell": "manual", "kein": "none"}
 
+AI_PROVIDERS = ("anthropic", "openai", "ollama")
+# Variable whose absence leaves a provider without access: the key, for Ollama the address of the server
+AI_ACCESS = {"anthropic": "ANTHROPIC_API_KEY", "openai": "OPENAI_API_KEY", "ollama": "OLLAMA_BASE_URL"}
+OPENAI_HOST = "api.openai.com"  # host of the OpenAI API itself, as opposed to a compatible server
+ANTHROPIC_MODEL = "claude-haiku-5-5"
+ANTHROPIC_EFFORT = "high"
+
 # List prices of the Anthropic API in USD per million tokens (input, output), as of 2026-11.
 # Haiku 5.5: applies to requests up to 100,000 tokens; a window of the AI split stays far below that.
 MODEL_PRICES: dict[str, tuple[float, float]] = {
@@ -48,10 +55,18 @@ class Settings:
     default_tag_mode: str = "none"
     note_enabled: bool = True
 
-    # AI split
+    # AI split and AI sort. ai_provider: one of AI_PROVIDERS (see app/llm).
+    ai_provider: str = "anthropic"
     anthropic_api_key: str = ""
-    model: str = "claude-haiku-5-5"
-    effort: str = "high"
+    openai_api_key: str = ""
+    openai_base_url: str = ""  # empty = the OpenAI API; otherwise a server that speaks its Chat Completions dialect
+    ollama_base_url: str = ""
+    ollama_num_ctx: int = 16384  # context size in tokens the Ollama server is asked for
+    ai_timeout_s: float | None = None  # seconds per request. None = default of the provider
+    # Empty = for Anthropic the defaults ANTHROPIC_MODEL and ANTHROPIC_EFFORT. The other providers have no
+    # default model (it would go stale), and an empty effort there means: leave it to the model.
+    model: str = ""
+    effort: str = ""
     window: int = 20
     overlap: int = 2
     image_px: int = 1000
@@ -91,10 +106,21 @@ class Settings:
     def __post_init__(self) -> None:
         if not self.paperless_public_url:
             object.__setattr__(self, "paperless_public_url", self.paperless_base_url)
-        if self.model not in MODEL_PRICES and (self.price_input is None or self.price_output is None):
+        if self.ai_provider not in AI_PROVIDERS:
+            raise ValueError(f"AI_PROVIDER must be one of {AI_PROVIDERS}, but is {self.ai_provider!r}")
+        if self.ai_provider == "anthropic":
+            object.__setattr__(self, "model", self.model or ANTHROPIC_MODEL)
+            object.__setattr__(self, "effort", self.effort or ANTHROPIC_EFFORT)
+        elif not self.model:
+            raise ValueError(f"AI_PROVIDER={self.ai_provider} needs a model: set SPLIT_MODEL")
+        if self.ai_provider == "ollama":
+            # A local model costs nothing per request
+            object.__setattr__(self, "price_input", self.price_input or 0.0)
+            object.__setattr__(self, "price_output", self.price_output or 0.0)
+        elif self.model not in MODEL_PRICES and (self.price_input is None or self.price_output is None):
             raise ValueError(
                 f"No price is known for the model {self.model!r}: set PRICE_INPUT_USD_PER_MTOK and "
-                "PRICE_OUTPUT_USD_PER_MTOK"
+                "PRICE_OUTPUT_USD_PER_MTOK (0 if it costs nothing)"
             )
 
     @classmethod
@@ -140,6 +166,13 @@ class Settings:
         if not 0.1 <= deskew_min <= deskew_max <= 15:
             raise ValueError("DESKEW_MIN_DEG and DESKEW_MAX_DEG must be between 0.1 and 15, minimum first")
 
+        ollama_num_ctx = int(text("OLLAMA_NUM_CTX", str(d.ollama_num_ctx)))
+        if ollama_num_ctx < 2048:
+            raise ValueError("OLLAMA_NUM_CTX must be at least 2048")
+        ai_timeout = e.get("AI_TIMEOUT_SECONDS", "").strip()
+        if ai_timeout and float(ai_timeout) < 10:
+            raise ValueError("AI_TIMEOUT_SECONDS must be at least 10")
+
         contrast_min = float(text("CONTRAST_MIN_GAIN", str(d.contrast_min)))
         if not 1.1 <= contrast_min <= 5:
             raise ValueError("CONTRAST_MIN_GAIN must be between 1.1 and 5")
@@ -156,9 +189,15 @@ class Settings:
             tag_auto=e.get("TAG_AUTO", d.tag_auto).strip(),
             default_tag_mode=tag_mode,
             note_enabled=_bool(text("NOTE_ENABLED", "true")),
+            ai_provider=text("AI_PROVIDER", d.ai_provider).lower(),
             anthropic_api_key=text("ANTHROPIC_API_KEY", ""),
-            model=text("SPLIT_MODEL", d.model),
-            effort=text("SPLIT_EFFORT", d.effort),
+            openai_api_key=text("OPENAI_API_KEY", ""),
+            openai_base_url=text("OPENAI_BASE_URL", "").rstrip("/"),
+            ollama_base_url=text("OLLAMA_BASE_URL", "").rstrip("/"),
+            ollama_num_ctx=ollama_num_ctx,
+            ai_timeout_s=float(ai_timeout) if ai_timeout else None,
+            model=text("SPLIT_MODEL", ""),
+            effort=text("SPLIT_EFFORT", ""),
             window=window,
             overlap=overlap,
             image_px=int(text("SPLIT_IMAGE_PX", str(d.image_px))),
@@ -203,6 +242,23 @@ class Settings:
             .replace("{title_language}", names[self.default_language])
             .replace("{title_examples}", TITLE_EXAMPLES[self.default_language])
         )
+
+    @property
+    def ai_ready(self) -> bool:
+        """Whether the provider has what it needs to be asked at all (see AI_ACCESS).
+
+        A compatible server behind OPENAI_BASE_URL may need no key.
+        """
+        if self.ai_provider == "openai":
+            return bool(self.openai_api_key or self.openai_base_url)
+        if self.ai_provider == "ollama":
+            return bool(self.ollama_base_url)
+        return bool(self.anthropic_api_key)
+
+    @property
+    def ai_free(self) -> bool:
+        """The model costs nothing per request: no amounts are shown and the cost limit never applies."""
+        return self.prices == (0.0, 0.0)
 
     @property
     def prices(self) -> tuple[float, float]:

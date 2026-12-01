@@ -304,9 +304,19 @@ TEXTS: dict[str, dict[str, str]] = {
     },
     "crop.too_small": {"de": "Der Zuschnitt ist zu klein.", "en": "The crop is too small."},
     # --- AI -------------------------------------------------------------
+    # {provider} is the name of the service, itself a message (ai.provider.*). Batches stored before there was
+    # a choice of provider lack the value: see DEFAULT_VALUES.
+    "ai.provider.anthropic": {"de": "Anthropic-API", "en": "Anthropic API"},
+    "ai.provider.openai": {"de": "OpenAI-API", "en": "OpenAI API"},
+    "ai.provider.ollama": {"de": "Ollama-API", "en": "Ollama API"},
+    "ai.provider.compatible": {"de": "KI-API unter {host}", "en": "AI API at {host}"},
     "ai.no_key": {
-        "de": "Es ist kein Anthropic-API-Schlüssel hinterlegt (ANTHROPIC_API_KEY in der .env).",
-        "en": "No Anthropic API key is configured (ANTHROPIC_API_KEY in .env).",
+        "de": "Für die {provider} ist kein Schlüssel hinterlegt ({variable} in der .env).",
+        "en": "No key is configured for the {provider} ({variable} in .env).",
+    },
+    "ai.no_address": {
+        "de": "Für die {provider} ist keine Adresse hinterlegt ({variable} in der .env).",
+        "en": "No address is configured for the {provider} ({variable} in .env).",
     },
     "ai.unexpected_analysis": {
         "de": "Die KI-Analyse ist an einem unerwarteten Fehler gescheitert (siehe Log).",
@@ -334,34 +344,42 @@ TEXTS: dict[str, dict[str, str]] = {
         "en": "This also happened with less thinking effort. Please mark a smaller range and sort it.",
     },
     "ai.key_invalid": {
-        "de": "Der Anthropic-API-Schlüssel ist ungültig.",
-        "en": "The Anthropic API key is invalid.",
+        "de": "Der Schlüssel für die {provider} ist ungültig.",
+        "en": "The key for the {provider} is invalid.",
     },
     "ai.no_permission": {
-        "de": "Der Anthropic-API-Schlüssel darf dieses Modell nicht nutzen.",
-        "en": "The Anthropic API key is not allowed to use this model.",
+        "de": "Der Schlüssel für die {provider} darf dieses Modell nicht nutzen.",
+        "en": "The key for the {provider} is not allowed to use this model.",
     },
     "ai.model_missing": {"de": "Das Modell „{model}“ gibt es nicht.", "en": "The model “{model}” does not exist."},
+    "ai.no_vision": {
+        "de": "Das Modell „{model}“ kann keine Bilder lesen. Bitte ein Bildmodell eintragen (SPLIT_MODEL).",
+        "en": "The model “{model}” cannot read images. Please set a vision model (SPLIT_MODEL).",
+    },
     "ai.rate_limit": {
-        "de": "Die Anthropic-API meldet zu viele Anfragen (Rate-Limit). Bitte später neu starten.",
-        "en": "The Anthropic API reports too many requests (rate limit). Please start again later.",
+        "de": "Die {provider} meldet zu viele Anfragen (Rate-Limit). Bitte später neu starten.",
+        "en": "The {provider} reports too many requests (rate limit). Please start again later.",
     },
     "ai.request_rejected": {
-        "de": "Die Anthropic-API hat die Anfrage abgelehnt: {message}",
-        "en": "The Anthropic API rejected the request: {message}",
+        "de": "Die {provider} hat die Anfrage abgelehnt: {message}",
+        "en": "The {provider} rejected the request: {message}",
     },
     "ai.http": {
-        "de": "Die Anthropic-API meldet einen Fehler (HTTP {status}).",
-        "en": "The Anthropic API reports an error (HTTP {status}).",
+        "de": "Die {provider} meldet einen Fehler (HTTP {status}).",
+        "en": "The {provider} reports an error (HTTP {status}).",
     },
     "ai.timeout": {
-        "de": "Die Anthropic-API hat nicht rechtzeitig geantwortet (Zeitüberschreitung).",
-        "en": "The Anthropic API did not respond in time (timeout).",
+        "de": "Die {provider} hat nicht rechtzeitig geantwortet (Zeitüberschreitung).",
+        "en": "The {provider} did not respond in time (timeout).",
     },
-    "ai.unreachable": {"de": "Die Anthropic-API ist nicht erreichbar.", "en": "The Anthropic API cannot be reached."},
+    "ai.unreachable": {"de": "Die {provider} ist nicht erreichbar.", "en": "The {provider} cannot be reached."},
     "ai.refused": {
         "de": "Die KI hat die Analyse dieser Seiten abgelehnt.",
         "en": "The AI declined to analyse these pages.",
+    },
+    "ai.unreadable": {
+        "de": "Die Antwort der KI hat nicht die verlangte Form.",
+        "en": "The AI's response does not have the requested form.",
     },
     "ai.no_answer": {
         "de": "Die KI hat keine auswertbare Antwort geliefert.",
@@ -498,14 +516,20 @@ TEXTS: dict[str, dict[str, str]] = {
         "en": "No API token configured (PAPERLESS_API_TOKEN).",
     },
     "status.no_key": {
-        "de": "Kein API-Schlüssel hinterlegt (ANTHROPIC_API_KEY).",
-        "en": "No API key configured (ANTHROPIC_API_KEY).",
+        "de": "Kein API-Schlüssel hinterlegt ({variable}).",
+        "en": "No API key configured ({variable}).",
     },
-    "status.key_invalid": {"de": "Der API-Schlüssel ist ungültig.", "en": "The API key is invalid."},
-    "status.anthropic_http": {
-        "de": "Die Anthropic-API meldet HTTP {status}.",
-        "en": "The Anthropic API reports HTTP {status}.",
+    "status.no_address": {
+        "de": "Keine Adresse hinterlegt ({variable}).",
+        "en": "No address configured ({variable}).",
     },
+}
+
+# Values a stored message may lack because it is older than the placeholder: before there was a choice of
+# provider, every AI message meant the Anthropic API.
+DEFAULT_VALUES: dict[str, Any] = {
+    "provider": {"code": "ai.provider.anthropic", "values": {}},
+    "variable": "ANTHROPIC_API_KEY",
 }
 
 
@@ -547,7 +571,20 @@ def _value(value: Any, language: str) -> Any:
 def text(code: str, language: str = DEFAULT, **values: Any) -> str:
     entry = TEXTS[code]
     template = entry.get(language) or entry[DEFAULT]
-    return template.format_map({k: _value(v, language) for k, v in values.items()})
+    return template.format_map(_Values(language, {k: _value(v, language) for k, v in values.items()}))
+
+
+class _Values(dict):
+    """The values of a message; a placeholder without a value gets its default (DEFAULT_VALUES), if it has one."""
+
+    def __init__(self, language: str, values: dict[str, Any]) -> None:
+        super().__init__(values)
+        self._language = language
+
+    def __missing__(self, key: str) -> Any:
+        if key not in DEFAULT_VALUES:
+            raise KeyError(key)
+        return _value(DEFAULT_VALUES[key], self._language)
 
 
 def _is_message(obj: Any) -> bool:

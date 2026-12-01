@@ -5,11 +5,11 @@ import pytest
 from app.sorter import (
     REASON_BACKWARD,
     ROTATION,
-    AnthropicSorter,
     Move,
     Ordering,
     PageProfile,
     ProfileResult,
+    Sorter,
     backward_sections,
     batch_rotation,
     blocks,
@@ -23,7 +23,7 @@ from app.sorter import (
     sort_pages,
 )
 from app.splitter import AiError, ResponseTruncated, Usage
-from tests.test_splitter import FakeClient, _reply
+from tests.test_llm_anthropic import FakeClient, _reply, provider
 
 
 def profile(page: int, top_edge: str = "top", empty: bool = False, **fields) -> PageProfile:
@@ -398,15 +398,15 @@ def test_sort_pages_aborts_at_the_cost_limit() -> None:
     assert len(read.calls) == 2
 
 
-# --- Anthropic integration with a fake ---------------------------------------
+# --- Sorter against the Anthropic provider with a fake client -------------------
 
 
-def _sorter(client: FakeClient, images: list[tuple[int, int]]) -> AnthropicSorter:
+def _sorter(client: FakeClient, images: list[tuple[int, int]]) -> Sorter:
     def image_for(position: int, extra: int) -> bytes:
         images.append((position, extra))
         return b"jpeg"
 
-    return AnthropicSorter(client, "claude-haiku-5-5", "high", "STECKBRIEF", "REIHENFOLGE", image_for)
+    return Sorter(provider(client, "claude-haiku-5-5"), "high", "STECKBRIEF", "REIHENFOLGE", image_for)
 
 
 def test_sorter_asks_for_profiles_with_images() -> None:
@@ -449,8 +449,8 @@ def test_sorter_asks_for_the_order_with_text_only() -> None:
 def test_sorter_names_sheets_if_they_are_known() -> None:
     assert sheet_numbers([2, 1, 3, 6, 5]) == {0: 1, 1: 1, 2: 2, 3: 3, 4: 3}
     client = FakeClient(_reply(parsed=Ordering(pages=[2, 1, 3], moves=[])))
-    sorter = AnthropicSorter(
-        client, "claude-haiku-5-5", "high", "S", "R", lambda p, z: b"jpeg", sheets={0: 1, 1: 1, 2: 2}
+    sorter = Sorter(
+        provider(client, "claude-haiku-5-5"), "high", "S", "R", lambda p, z: b"jpeg", sheets={0: 1, 1: 1, 2: 2}
     )
     sorter.arrange([profile(1), profile(2), profile(3)])
     text = client.calls[0]["messages"][0]["content"][0]["text"]
@@ -469,8 +469,8 @@ def test_sorter_renumbers_the_pages_for_the_ai() -> None:
     moves = [Move(page=2, reason="Briefkopf"), Move(page=9, reason="?")]
     reply = Ordering(pages=[2, 1, 3], moves=moves)
     client = FakeClient(_reply(parsed=reply))
-    sorter = AnthropicSorter(
-        client, "claude-haiku-5-5", "high", "S", "R", lambda p, z: b"jpeg", sheets={3: 2, 5: 3, 6: 4, 7: 4}
+    sorter = Sorter(
+        provider(client, "claude-haiku-5-5"), "high", "S", "R", lambda p, z: b"jpeg", sheets={3: 2, 5: 3, 6: 4, 7: 4}
     )
     sequence, _ = sorter.arrange([profile(8, sender="A"), profile(7, sender="B"), profile(4, sender="C")])
     text = client.calls[0]["messages"][0]["content"][0]["text"]

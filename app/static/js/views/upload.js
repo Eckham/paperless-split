@@ -4,6 +4,7 @@ import { api } from '../api.js';
 import { appendTo, h, hint, clear, icon, backLink } from '../dom.js';
 import { feederText, deviceBadge } from '../scanner.js';
 import { t } from '../i18n.js';
+import { target } from '../aimodel.js';
 
 const SCANNER_INTERVAL_MS = 5000;
 
@@ -226,7 +227,7 @@ export async function showUpload(container, context) {
             choice(modeTwoPass, t('upload.two_pass'), t('upload.two_pass_text')),
             choice(modeSingle, t('upload.single'), t('upload.single_text')))),
         areaScanner, areaTwoFiles, areaOneFile, areaReversed,
-        hint('quiet', h('span', {}, t('upload.privacy'))),
+        hint('quiet', h('span', {}, t('upload.privacy', { target: target(config) }))),
         progress,
         h('div', { class: 'line' }, submit, h('a', { class: 'button', href: '#/', style: 'padding: 0 18px' }, t('general.cancel')))),
       h('aside', { class: 'card beside stack-v', style: 'padding: 24px' },

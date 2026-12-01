@@ -9,7 +9,7 @@ template. After a change run `docker compose up -d`.
 |---|---|
 | `PAPERLESS_BASE_URL` | address of paperless-ngx as the container reaches it |
 | `PAPERLESS_API_TOKEN` | API token of the Paperless user, see [paperless-setup.md](paperless-setup.md) |
-| `ANTHROPIC_API_KEY` | Anthropic API key |
+| `ANTHROPIC_API_KEY` | Anthropic API key (with another [AI provider](#ai-provider): its settings instead) |
 
 ## Deployment
 
@@ -27,18 +27,74 @@ template. After a change run `docker compose up -d`.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `SPLIT_MODEL` | `claude-haiku-5-5` | model for split and sort suggestions |
-| `SPLIT_EFFORT` | `high` | thinking effort: `low`, `medium`, `high`, `xhigh`, `max` |
-| `PRICE_INPUT_USD_PER_MTOK`, `PRICE_OUTPUT_USD_PER_MTOK` | list price | price per million tokens. Required for models other than `claude-haiku-5-5` and `claude-sonnet-5-5`, otherwise the service does not start |
+| `AI_PROVIDER` | `anthropic` | `anthropic`, `openai` or `ollama`, see [AI provider](#ai-provider) |
+| `SPLIT_MODEL` | `claude-haiku-5-5` | model for split and sort suggestions. Required for `openai` and `ollama`, which have no default |
+| `SPLIT_EFFORT` | `high` | thinking effort. Anthropic: `low`, `medium`, `high`, `xhigh`, `max`. Other providers: empty by default, which leaves it to the model |
+| `PRICE_INPUT_USD_PER_MTOK`, `PRICE_OUTPUT_USD_PER_MTOK` | list price | price per million tokens. Required for every model except `claude-haiku-5-5` and `claude-sonnet-5-5`, otherwise the service does not start; `0` if the model costs nothing. With `ollama` the default is `0` |
+| `AI_TIMEOUT_SECONDS` | 180, Ollama 600 | time one request may take |
 | `SPLIT_WINDOW` | `20` | pages per request |
 | `SPLIT_OVERLAP` | `2` | pages two consecutive requests share |
 | `SPLIT_IMAGE_PX` | `1000` | long edge of the page images sent to the model |
 | `SPLIT_MAX_COST_USD` | `2.00` | cost limit per batch. The analysis stops there; the batch can still be split by hand |
 | `PROMPT_DIR` | built in | folder with the prompts per language, for trying your own |
 
-Before switching the model or the effort, `tools/compare_split.py` and `tools/compare_sort.py` measure settings
-against batches whose split you have already confirmed. They change nothing but cost API credit; the usage is in
-the head of each file.
+Before switching the provider, the model or the effort, `tools/compare_split.py` and `tools/compare_sort.py`
+measure settings against batches whose split you have already confirmed. They change nothing but cost API credit;
+the usage is in the head of each file.
+
+### AI provider
+
+PaperlessSplit was developed and measured with the Anthropic API. The other two providers are **experimental**:
+the prompts and the window sizes are tuned for Claude, and neither has been measured on real batches. Whatever
+you choose, the model must be able to read images and to answer in a given JSON schema.
+
+**Anthropic** (default)
+
+```
+ANTHROPIC_API_KEY=sk-ant-...
+```
+
+**OpenAI, or any server that speaks the OpenAI Chat Completions API** (OpenRouter, LM Studio, vLLM, …)
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `OPENAI_API_KEY` | empty | API key. May stay empty for a local server behind `OPENAI_BASE_URL` |
+| `OPENAI_BASE_URL` | the OpenAI API | base address of a compatible server, including `/v1` |
+
+```
+AI_PROVIDER=openai
+OPENAI_API_KEY=sk-...
+SPLIT_MODEL=gpt-5-mini
+PRICE_INPUT_USD_PER_MTOK=0.25      # look the prices of your model up; they are not built in
+PRICE_OUTPUT_USD_PER_MTOK=2.00
+```
+
+`SPLIT_EFFORT` is only sent when you set it (as `reasoning_effort`); models without reasoning reject it. No output
+limit is sent. The server must support structured outputs (`response_format` with a JSON schema).
+
+**Ollama** (a model on your own hardware)
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `OLLAMA_BASE_URL` | empty | address of the Ollama server as the container reaches it, e.g. `http://ollama:11434` |
+| `OLLAMA_NUM_CTX` | `16384` | context size in tokens the server is asked for |
+
+```
+AI_PROVIDER=ollama
+OLLAMA_BASE_URL=http://ollama:11434
+SPLIT_MODEL=qwen2.5vl:7b           # any vision model you have pulled
+SPLIT_WINDOW=6
+```
+
+- PaperlessSplit talks to Ollama's own API, not its OpenAI-compatible one, because only the former takes the
+  context size. A prompt that does not fit into the context is cut off by Ollama **without an error**, and the
+  model then judges pages it never saw. Every page image costs context; if the log warns that the context is
+  full, raise `OLLAMA_NUM_CTX` (needs memory) or lower `SPLIT_WINDOW` and `SPLIT_IMAGE_PX`. The values above are
+  starting points, not measured recommendations.
+- "Settings" checks that the model exists and reports if it cannot read images.
+- `SPLIT_EFFORT` becomes Ollama's `think`: a level the model knows (`low`, `medium`, `high`), or `off`/`on`.
+  Empty leaves it to the model.
+- Requests run one after the other, and no cost is counted; the cost limit therefore never applies.
 
 ## Import
 

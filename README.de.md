@@ -17,7 +17,9 @@ auf Englisch in [README.md](README.md) und unter [docs/](docs/).
 > Netz gehört ein Reverse-Proxy mit Anmeldung davor: [docs/reverse-proxy.md](docs/reverse-proxy.md).
 
 > [!IMPORTANT]
-> **Seitenbilder gehen an die Anthropic-API.** Für Trenn- und Sortiervorschläge verlassen verkleinerte Bilder aller
+> **Seitenbilder gehen an einen KI-Dienst, in der Voreinstellung an die Anthropic-API.** Statt Anthropic lässt sich
+> (experimentell) ein OpenAI-kompatibler Dienst oder ein lokales Modell über Ollama einstellen, siehe
+> [docs/configuration.md](docs/configuration.md#ai-provider). Für Trenn- und Sortiervorschläge verlassen verkleinerte Bilder aller
 > nicht leeren Seiten dein Netz; die Originale bleiben auf dem Server. Du brauchst einen eigenen API-Schlüssel und
 > zahlst die Nutzung: gemessen rund 0,03 Cent je Seite für die Trennung mit dem voreingestellten Modell.
 
@@ -232,7 +234,8 @@ Nach dem Start der Übernahme ist die Aufteilung fest. Übergebene Stapel werden
 
 ## Datenschutz und Kosten
 
-Für die Trennvorschläge gehen verkleinerte Bilder aller nicht leeren Seiten an die Anthropic-API. Die Originale
+Für die Trennvorschläge gehen verkleinerte Bilder aller nicht leeren Seiten an den eingestellten KI-Dienst (in der
+Voreinstellung die Anthropic-API). Die Originale
 bleiben auf dem Server. Die Kosten je Stapel zeigt die Übersicht, die Summe steht unter „Einstellungen“. Eine
 Kostengrenze je Stapel (`SPLIT_MAX_COST_USD`, Standard 2 $) bricht die Analyse ab; der Stapel bleibt dann von Hand
 trennbar.

@@ -22,10 +22,11 @@ from pathlib import Path
 
 from PIL import Image
 
-from . import contrast, pdf_ops, skew
+from . import contrast, llm, pdf_ops, skew
 from .blank import crop_image, dark_share, is_blank
 from .config import Settings
 from .inbox import Inbox
+from .llm import not_configured
 from .messages import M, Text, message_from
 from .models import (
     REASON_BLANK,
@@ -63,16 +64,16 @@ from .scanner import (
 )
 from .sorter import (
     READ_CONCURRENCY,
-    AnthropicSorter,
     ArrangeFn,
     ReadFn,
+    Sorter,
     SortResult,
     moved_pages,
     sheet_numbers,
     slot_in,
     sort_pages,
 )
-from .splitter import AiError, AnthropicAsker, AskFn, Usage, analyze, new_client
+from .splitter import AiError, Asker, AskFn, Usage, analyze
 from .store import BatchMissing, Store
 
 log = logging.getLogger(__name__)
@@ -398,7 +399,7 @@ def analyze_batch(store: Store, settings: Settings, batch_id: str, asker_factory
             sort_cost = state.cost_usd
             state.split_error = ""
         else:
-            batch.ai = AiState(model=settings.model)
+            batch.ai = AiState(provider=settings.ai_provider, model=settings.model)
         batch.progress = Progress(step=STEP_AI, total=len(candidates))
         language = batch.language
     candidate_ids = [s.id for s in candidates]
@@ -418,7 +419,11 @@ def analyze_batch(store: Store, settings: Settings, batch_id: str, asker_factory
             stretches[page],
         )
 
+    answered = False  # the AI answered at least one window
+
     def after_window(done: int, usage: Usage) -> bool:
+        nonlocal answered
+        answered = True
         costs = settings.cost_usd(usage.input, usage.output)
         with store.edit(batch_id) as batch:
             batch.progress.done = done
@@ -435,8 +440,8 @@ def analyze_batch(store: Store, settings: Settings, batch_id: str, asker_factory
     try:
         if not candidate_ids:
             pass
-        elif not settings.anthropic_api_key:
-            raise AiError(M("ai.no_key"))
+        elif not settings.ai_ready:
+            raise AiError(not_configured(settings))
         else:
             verdicts, _ = analyze(
                 len(candidate_ids),
@@ -467,7 +472,8 @@ def analyze_batch(store: Store, settings: Settings, batch_id: str, asker_factory
         batch.status = BatchStatus.REVIEW
         batch.progress = Progress()
         pages = len(candidate_ids) - context
-    if costs > 0:
+    # A model without a price still counts as an analysis in the ledger
+    if costs > 0 or (answered and settings.ai_free):
         store.record_cost(datetime.now().strftime("%Y-%m"), costs, pages)
 
 
@@ -600,9 +606,11 @@ def sort_batch(
         )
 
     costs = 0.0
+    answered = False  # the AI answered at least one window
 
     def after_window(read_count: int, usage: Usage) -> bool:
-        nonlocal costs
+        nonlocal costs, answered
+        answered = True
         costs = settings.cost_usd(usage.input, usage.output)
         with store.edit(batch_id) as batch:
             batch.progress.done = read_count
@@ -614,11 +622,12 @@ def sort_batch(
     try:
         if len(ids) < 2:
             pass  # nothing to order
-        elif not settings.anthropic_api_key:
-            raise AiError(M("ai.no_key"))
+        elif not settings.ai_ready:
+            raise AiError(not_configured(settings))
         else:
             read, arrange = sorter_factory(image_for, sheets, language)
-            result = sort_pages(len(ids), read, arrange, settings.window, after_window, READ_CONCURRENCY, sheets)
+            side_by_side = min(READ_CONCURRENCY, llm.concurrency(settings))
+            result = sort_pages(len(ids), read, arrange, settings.window, after_window, side_by_side, sheets)
             costs = settings.cost_usd(result.usage.input, result.usage.output)
             if result.backward:
                 sections = ", ".join(f"{ids[first]}–{ids[last]}" for first, last in result.backward)
@@ -666,7 +675,7 @@ def sort_batch(
             state.before, state.before_suggestion, state.before_ai = [], [], None
             batch.status = BatchStatus.REVIEW
             batch.progress = Progress()
-    if costs > 0:
+    if costs > 0 or (answered and settings.ai_free):
         store.record_cost(datetime.now().strftime("%Y-%m"), costs, len(ids))
     if changed:
         analyze_batch(store, settings, batch_id, asker_factory)
@@ -1001,15 +1010,13 @@ class Worker:
 
     def _default_asker(self, image_for: Callable[[int], bytes], language: str) -> AskFn:
         prompt = self.settings.prompt("split_prompt", language)
-        client = new_client(self.settings.anthropic_api_key)
-        return AnthropicAsker(client, self.settings.model, self.settings.effort, prompt, image_for, language)
+        return Asker(llm.create(self.settings), self.settings.effort, prompt, image_for, language)
 
     def _default_sorter(
         self, image_for: Callable[[int, int], bytes], sheets: dict[int, int], language: str
     ) -> tuple[ReadFn, ArrangeFn]:
-        sorter = AnthropicSorter(
-            new_client(self.settings.anthropic_api_key),
-            self.settings.model,
+        sorter = Sorter(
+            llm.create(self.settings),
             self.settings.effort,
             self.settings.prompt("sort_profile_prompt", language),
             self.settings.prompt("sort_order_prompt", language),

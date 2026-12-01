@@ -106,6 +106,29 @@ def test_analysis_sets_split_points_and_skips_blank_pages(store: Store, settings
     assert store.costs()[month] == {"usd": 0.03, "analyses": 1, "pages": 4}
 
 
+def test_a_model_without_a_price_still_counts_in_the_ledger(store: Store, settings: Settings, tmp_path: Path) -> None:
+    sid = prepared(store, settings, tmp_path)
+    free = replace(settings, ai_provider="ollama", model="bild:7b", effort="", ollama_base_url="http://ollama:11434")
+    jobs.analyze_batch(
+        store, free, sid, factory(lambda positions: [verdict(p + 1, doc_start=p == 0) for p in positions])
+    )
+    batch = store.load(sid)
+    assert batch.ai.finished and (batch.ai.provider, batch.ai.cost_usd) == ("ollama", 0.0)
+    assert batch.ai.input_tokens == 10_000
+    month = datetime.now().strftime("%Y-%m")
+    assert store.costs()[month] == {"usd": 0.0, "analyses": 1, "pages": 4}
+
+    # If the model was never reached, nothing is counted
+    def broken(image_for, language="de"):
+        def question(positions: list[int]):
+            raise AiError("Die Ollama-API ist nicht erreichbar.")
+
+        return question
+
+    jobs.analyze_batch(store, free, sid, broken)
+    assert store.costs()[month]["analyses"] == 1
+
+
 def test_analysis_separator_sheet_is_removed_and_splits(store: Store, settings: Settings, tmp_path: Path) -> None:
     sid = prepared(store, settings, tmp_path)
 
@@ -144,7 +167,15 @@ def test_analysis_error_leaves_batch_reviewable(store: Store, settings: Settings
 def test_analysis_without_key(store: Store, settings: Settings, tmp_path: Path) -> None:
     sid = prepared(store, settings, tmp_path)
     jobs.analyze_batch(store, replace(settings, anthropic_api_key=""), sid, factory(lambda p: []))
-    assert "kein Anthropic-API-Schlüssel" in str(store.load(sid).ai.error)
+    batch = store.load(sid)
+    assert "Für die Anthropic-API ist kein Schlüssel hinterlegt (ANTHROPIC_API_KEY" in str(batch.ai.error)
+    assert (batch.ai.provider, batch.ai.model) == ("anthropic", "claude-sonnet-5-5")
+
+    ollama = replace(settings, ai_provider="ollama", model="bild:7b", effort="")
+    jobs.analyze_batch(store, ollama, sid, factory(lambda p: []))
+    batch = store.load(sid)
+    assert "Für die Ollama-API ist keine Adresse hinterlegt (OLLAMA_BASE_URL" in str(batch.ai.error)
+    assert (batch.ai.provider, batch.ai.model) == ("ollama", "bild:7b")
 
 
 def test_new_analysis_discards_old_suggestions_but_not_manual_work(
@@ -582,7 +613,7 @@ def test_sort_error_leaves_the_batch_unchanged(
     assert batch.pages == before.pages and batch.ai == before.ai
     state = batch.sort
     assert not state.running and not state.unchanged and not state.before
-    assert ("API-Schlüssel" if without_key else "nicht erreichbar") in str(state.error)
+    assert ("kein Schlüssel hinterlegt" if without_key else "nicht erreichbar") in str(state.error)
     assert sorter.calls == ([] if without_key else ["read"])
 
 

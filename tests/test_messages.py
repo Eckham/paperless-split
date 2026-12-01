@@ -117,6 +117,26 @@ def test_nested_message_follows_the_language() -> None:
     assert text("import.note_missing", "en", error=saved["values"]["error"]) == m.text("en")
 
 
+def test_ai_messages_name_the_provider() -> None:
+    ollama = M("ai.unreachable", provider=M("ai.provider.ollama"))
+    assert ollama.text("de") == "Die Ollama-API ist nicht erreichbar."
+    assert ollama.text("en") == "The Ollama API cannot be reached."
+    other = M("ai.timeout", provider=M("ai.provider.compatible", host="llm.example.org"))
+    assert other.text("en") == "The AI API at llm.example.org did not respond in time (timeout)."
+
+
+def test_ai_messages_stored_before_there_were_providers_still_read() -> None:
+    # state.json of an older batch: the message has no value for the provider, it meant the Anthropic API
+    stored = {"code": "ai.unreachable", "values": {}}
+    assert translate(stored, "de") == "Die Anthropic-API ist nicht erreichbar."
+    assert translate({"code": "ai.http", "values": {"status": 529}}, "en") == (
+        "The Anthropic API reports an error (HTTP 529)."
+    )
+    assert "ANTHROPIC_API_KEY" in translate({"code": "ai.no_key", "values": {}}, "en")
+    # A value that is given wins over the default
+    assert "OPENAI_API_KEY" in M("status.no_key", variable="OPENAI_API_KEY").text("de")
+
+
 def test_translate_leaves_other_things_alone() -> None:
     data = {"code": "kein.code", "values": {}}, {"code": "scan.limit"}, "Text", 3, None
     assert translate(list(data), "en") == list(data)

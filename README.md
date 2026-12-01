@@ -18,10 +18,12 @@ Deutsche Kurzfassung und Bedienungsanleitung: [README.de.md](README.de.md)
 > [docs/reverse-proxy.md](docs/reverse-proxy.md).
 
 > [!IMPORTANT]
-> **Page images are sent to the Anthropic API.** For split and sort suggestions, downscaled images of all
-> non-blank pages leave your network. The original files stay on your server. You need your own Anthropic API key
-> and pay for the usage: roughly 0.03 US cents per page for splitting with the default model, measured on real
-> household paperwork. A cost limit per batch is built in.
+> **Page images are sent to an AI service.** For split and sort suggestions, downscaled images of all non-blank
+> pages go to the provider you configure: by default the Anthropic API, so they leave your network. The original
+> files stay on your server. With Anthropic you need your own API key and pay for the usage: roughly 0.03 US cents
+> per page for splitting with the default model, measured on real household paperwork. A cost limit per batch is
+> built in. An OpenAI-compatible service or a local model served by Ollama can be used instead
+> ([docs/configuration.md](docs/configuration.md#ai-provider)); both are experimental.
 
 ## What it does
 
@@ -50,7 +52,7 @@ Deutsche Kurzfassung und Bedienungsanleitung: [README.de.md](README.de.md)
 
 - Docker with Compose
 - a running paperless-ngx (developed against 3.5) and an API token for it
-- an Anthropic API key
+- an Anthropic API key, or (experimental) an OpenAI-compatible API or an Ollama server with a vision model
 - optional: a scanner that speaks eSCL (AirScan), or a document scanner that can scan to a network folder
 - optional: a classifier such as [paperless-gpt](https://github.com/icereed/paperless-gpt) that assigns title,
   type and correspondent afterwards. PaperlessSplit only splits; it can tag the documents for such a tool.
@@ -64,7 +66,7 @@ cp .env.example .env        # fill in PAPERLESS_BASE_URL, PAPERLESS_API_TOKEN, A
 docker compose up -d
 ```
 
-Then open <http://127.0.0.1:8080>. "Settings" shows whether Paperless and the Anthropic API are reachable.
+Then open <http://127.0.0.1:8080>. "Settings" shows whether Paperless and the AI provider are reachable.
 
 The container must be able to reach Paperless at `PAPERLESS_BASE_URL`. If both run in Docker on the same host, put
 them on a common network; [docs/installation.md](docs/installation.md) shows how, and
@@ -90,7 +92,9 @@ edges elsewhere.
 
 - Tested with an HP Color LaserJet MFP M277dw (eSCL, feeder without duplex, flatbed) and an Epson ES-590W (scan
   to network folder). Other eSCL devices should work but are untested.
-- The AI part uses the Anthropic API only.
+- The AI part was developed and measured with the Anthropic API (Claude). OpenAI-compatible services and Ollama
+  are supported but experimental: the prompts and the window sizes are tuned for Claude, and neither has been
+  measured on real batches yet. Local vision models in particular tend to cope worse with many images per request.
 - The prompts were written for German and English household paperwork. Results for other languages are unknown.
 - One user at a time. There are no accounts, no roles and no locking between browser tabs.
 - A batch holds at most 400 pages by default (`MAX_PAGES`).

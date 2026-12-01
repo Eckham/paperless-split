@@ -18,7 +18,6 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
 
-import anthropic
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import FileResponse, JSONResponse
@@ -26,10 +25,11 @@ from fastapi.staticfiles import StaticFiles
 from PIL import Image
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from . import jobs, pdf_ops
+from . import jobs, llm, pdf_ops
 from .blank import content_box
-from .config import Settings
+from .config import AI_ACCESS, OPENAI_HOST, Settings
 from .inbox import Inbox
+from .llm import AiError
 from .messages import M, current_language, language_from, message_from, translate, with_filenames
 from .models import (
     NAME_MAX,
@@ -57,10 +57,17 @@ from .models import (
 )
 from .paperless import PaperlessClient, PaperlessError
 from .scanner import ScannerError
-from .splitter import new_client
 from .store import IMAGE_KINDS, BatchBusy, BatchMissing, Store
 
 log = logging.getLogger(__name__)
+
+# Message of a failed connection check → what it is about (connections.ai.kind)
+AI_PROBLEMS = {
+    "ai.key_invalid": "key",
+    "ai.no_permission": "key",
+    "ai.model_missing": "model",
+    "ai.no_vision": "model",
+}
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 GUARD_HEADER = "x-requested-with"
@@ -633,24 +640,36 @@ def create_app(settings: Settings | None = None, worker: jobs.Worker | None = No
             finally:
                 client.close()
 
-        ai: dict[str, Any] = {"ok": False, "message": ""}
-        if not settings.anthropic_api_key:
-            ai["message"] = M("status.no_key")
+        # kind: what a failed check is about, for the badge in the settings ("key", "model" or "")
+        ai: dict[str, Any] = {"ok": False, "message": "", "kind": ""}
+        if not settings.ai_ready:
+            code = "status.no_address" if settings.ai_provider == "ollama" else "status.no_key"
+            ai["message"] = M(code, variable=AI_ACCESS[settings.ai_provider])
         else:
             try:
-                new_client(settings.anthropic_api_key).with_options(timeout=15.0, max_retries=0).models.retrieve(
-                    settings.model
-                )
+                llm.create(settings).check()
                 ai["ok"] = True
-            except anthropic.AuthenticationError:
-                ai["message"] = M("status.key_invalid")
-            except anthropic.NotFoundError:
-                ai["message"] = M("ai.model_missing", model=settings.model)
-            except anthropic.APIStatusError as error:
-                ai["message"] = M("status.anthropic_http", status=error.status_code)
-            except anthropic.APIConnectionError:
-                ai["message"] = M("ai.unreachable")
-        return {"paperless": paperless, "anthropic": ai, "checked_at": datetime.now().astimezone()}
+            except AiError as error:
+                ai["message"] = message_from(error)
+                ai["kind"] = AI_PROBLEMS.get(getattr(ai["message"], "code", ""), "")
+            except Exception:
+                log.exception("Checking the AI provider failed")
+                ai["message"] = M("ai.unexpected_analysis")
+        return {"paperless": paperless, "ai": ai, "checked_at": datetime.now().astimezone()}
+
+    def ai_settings() -> dict[str, Any]:
+        """What the interface shows about the AI: provider, model and where the page images go."""
+        host = ""  # Anthropic: the provider's own service
+        if settings.ai_provider == "openai":
+            host = urlsplit(settings.openai_base_url).netloc or OPENAI_HOST
+        elif settings.ai_provider == "ollama":
+            host = urlsplit(settings.ollama_base_url).netloc
+        return {
+            "ai_provider": settings.ai_provider,
+            "ai_host": host,
+            "ai_free": settings.ai_free,
+            "model": settings.model,
+        }
 
     @app.get("/api/config")
     def config() -> dict[str, Any]:
@@ -658,7 +677,7 @@ def create_app(settings: Settings | None = None, worker: jobs.Worker | None = No
         return {
             "paperless_public_url": settings.paperless_public_url,
             "paperless_gpt_url": settings.paperless_gpt_url,
-            "model": settings.model,
+            **ai_settings(),
             "tag_manual": settings.tag_manual,
             "tag_auto": settings.tag_auto,
             "default_tag_mode": settings.default_tag_mode,
@@ -698,8 +717,10 @@ def create_app(settings: Settings | None = None, worker: jobs.Worker | None = No
             "scan_color": settings.scan_color,
             "paperless_base_url": settings.paperless_base_url,
             "paperless_public_url": settings.paperless_public_url,
-            "model": settings.model,
+            **ai_settings(),
             "effort": settings.effort,
+            "ollama_num_ctx": settings.ollama_num_ctx if settings.ai_provider == "ollama" else None,
+            "prices": list(settings.prices),
             "window": settings.window,
             "overlap": settings.overlap,
             "image_px": settings.image_px,

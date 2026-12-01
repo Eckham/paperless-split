@@ -1,15 +1,11 @@
 from __future__ import annotations
 
-from types import SimpleNamespace
-
-import anthropic
-import httpx2
 import pytest
-from pydantic import ValidationError
 
+from app.llm.base import ImagePart, TextPart
 from app.splitter import (
     AiError,
-    AnthropicAsker,
+    Asker,
     PageVerdict,
     Usage,
     WindowResult,
@@ -109,106 +105,46 @@ def test_analysis_limit_in_the_last_window_is_no_abort() -> None:
     assert len(verdicts) == 3
 
 
-# --- Anthropic integration with a fake ---
+# --- Asker against a provider -------------------------------------------------
 
 
-class FakeClient:
+class FakeProvider:
+    """Provider that records what it is asked and answers with what it was given."""
+
+    name = "fake"
+    model = "fake-1"
+    effort_levels = ("low", "medium", "high")
+    timeout = 180.0
+    host = ""
+
     def __init__(self, reply=None, error: Exception | None = None) -> None:
         self.calls: list[dict] = []
         self._reply = reply
         self._error = error
-        self.beta = SimpleNamespace(messages=SimpleNamespace(parse=self._parse))
-        self.options: list[dict] = []
 
-    def with_options(self, **options):
-        self.options.append(options)
-        return self
-
-    def _parse(self, **kwargs):
-        self.calls.append(kwargs)
+    def ask(self, system, parts, response_model, purpose, **options):
+        self.calls.append({"system": system, "parts": parts, "response_model": response_model, **options})
         if self._error:
             raise self._error
-        return self._reply
+        return self._reply, Usage(1234, 56)
 
 
-def _reply(stop_reason: str = "end_turn", parsed=None) -> SimpleNamespace:
-    return SimpleNamespace(
-        stop_reason=stop_reason,
-        parsed_output=parsed,
-        usage=SimpleNamespace(input_tokens=1234, output_tokens=56),
-        _request_id="req_test",
-    )
-
-
-def _asker(client: FakeClient, model: str = "claude-sonnet-5-5") -> AnthropicAsker:
-    return AnthropicAsker(client, model, "medium", "PROMPT", lambda position: b"jpeg")
-
-
-def test_asker_builds_request_and_reads_answer() -> None:
+def test_asker_hands_the_pages_to_the_provider() -> None:
     result = WindowResult(pages=[verdict(3), verdict(4, doc_start=True)])
-    client = FakeClient(_reply(parsed=result))
-    received, usage = _asker(client)([2, 3])
-    assert received is result
-    assert (usage.input, usage.output) == (1234, 56)
+    provider = FakeProvider(result)
+    asker = Asker(provider, "medium", "PROMPT", lambda position: f"jpeg{position}".encode())
+    received, usage = asker([2, 3])
+    assert received is result and (usage.input, usage.output) == (1234, 56)
 
-    request = client.calls[0]
-    assert request["model"] == "claude-sonnet-5-5"
-    assert request["system"] == "PROMPT"
-    assert request["thinking"] == {"type": "adaptive"}
-    assert request["output_config"] == {"effort": "medium"}
-    assert request["output_format"] is WindowResult
-    assert request["fallbacks"] == "default"
-    assert request["betas"] == ["server-side-fallback-2026-07-01"]
-    content = request["messages"][0]["content"]
-    assert [b["type"] for b in content] == ["text", "image", "text", "image", "text"]
-    assert content[0]["text"] == "Seite 3"
-    assert content[1]["source"]["media_type"] == "image/jpeg"
-    assert "Seiten 3 bis 4" in content[-1]["text"]
-    assert "nicht die erste Seite" in content[-1]["text"]
+    request = provider.calls[0]
+    assert (request["system"], request["response_model"], request["effort"]) == ("PROMPT", WindowResult, "medium")
+    parts = request["parts"]
+    assert [type(part) for part in parts] == [TextPart, ImagePart, TextPart, ImagePart, TextPart]
+    assert (parts[0].text, parts[1].jpeg, parts[3].jpeg) == ("Seite 3", b"jpeg2", b"jpeg3")
+    assert "Seiten 3 bis 4" in parts[-1].text
 
 
-def test_asker_haiku_without_server_side_fallback() -> None:
-    client = FakeClient(_reply(parsed=WindowResult(pages=[verdict(1)])))
-    _asker(client, "claude-haiku-5-5")([0])
-    request = client.calls[0]
-    assert request["model"] == "claude-haiku-5-5"
-    assert "fallbacks" not in request
-    assert "betas" not in request
-
-
-def test_asker_first_window_mentions_batch_start() -> None:
-    client = FakeClient(_reply(parsed=WindowResult(pages=[verdict(1)])))
-    _asker(client)([0])
-    assert "erste Seite des Stapels" in client.calls[0]["messages"][0]["content"][-1]["text"]
-
-
-@pytest.mark.parametrize(
-    ("stop_reason", "pattern"),
-    [("refusal", "abgelehnt"), ("max_tokens", "abgeschnitten"), ("end_turn", "keine auswertbare")],
-)
-def test_asker_reports_unusable_answers(stop_reason: str, pattern: str) -> None:
-    client = FakeClient(_reply(stop_reason=stop_reason, parsed=None))
-    with pytest.raises(AiError, match=pattern):
-        _asker(client)([0])
-
-
-def test_asker_reports_a_truncated_answer() -> None:
-    # At the output limit the JSON ends in the middle of the text: the SDK then fails while parsing the answer
-    try:
-        WindowResult.model_validate_json('{"seiten":[{"seite":1,"grund":"abgeschn')
-    except ValidationError as truncated:
-        error = truncated
-    with pytest.raises(AiError, match=r"abgeschnitten.*SPLIT_WINDOW"):
-        _asker(FakeClient(error=error))([0])
-
-
-def test_asker_translates_connection_errors() -> None:
-    error = anthropic.APIConnectionError(request=httpx2.Request("POST", "https://api.anthropic.com/v1/messages"))
-    with pytest.raises(AiError, match="nicht erreichbar"):
-        _asker(FakeClient(error=error))([0])
-
-
-def test_asker_translates_timeout() -> None:
-    error = anthropic.APITimeoutError(request=httpx2.Request("POST", "https://api.anthropic.com/v1/messages"))
-    with pytest.raises(AiError, match="Zeitüberschreitung"):
-        _asker(FakeClient(error=error))([0])
+def test_asker_passes_errors_of_the_provider_on() -> None:
+    asker = Asker(FakeProvider(error=AiError("kaputt")), "", "PROMPT", lambda position: b"jpeg")
+    with pytest.raises(AiError, match="kaputt"):
+        asker([0])

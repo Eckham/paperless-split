@@ -152,6 +152,7 @@ class Progress(BaseModel):
 
 
 class AiState(BaseModel):
+    provider: str = ""  # value of AI_PROVIDER at the time; empty in batches from before there was a choice
     model: str = ""
     input_tokens: int = 0
     output_tokens: int = 0

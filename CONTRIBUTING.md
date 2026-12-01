@@ -41,7 +41,8 @@ on the interface.
 | `app/scanner.py` | scanner via eSCL |
 | `app/inbox.py` | inbox folder |
 | `app/pdf_ops.py`, `app/blank.py`, `app/skew.py`, `app/contrast.py` | PDF handling and page measurements, all without AI |
-| `app/splitter.py`, `app/sorter.py` | AI split and AI sort via the Anthropic SDK |
+| `app/splitter.py`, `app/sorter.py` | AI split and AI sort: windows, checks, ordering; no knowledge of the provider |
+| `app/llm/` | AI providers behind one interface (`base.py`): Anthropic, OpenAI-compatible, Ollama |
 | `app/paperless.py` | Paperless API |
 | `app/messages.py`, `app/ai_texts.py` | server messages and request texts in every language |
 | `prompts/<language>/` | system prompts |

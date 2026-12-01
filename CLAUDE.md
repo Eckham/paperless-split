@@ -57,8 +57,17 @@ result and imports the documents into paperless-ngx. Purpose and usage: [README.
 - **Crop** (`crop` = `[left, top, right, bottom]` in fractions 0–1): refers to the page as the preview shows it,
   i.e. **before** the user's rotation. Validated in two places (`models.validate_crop`, `cropmodel.js`). In the
   PDF `pdf_ops.create_document` only limits `MediaBox` and `CropBox`; the image data stays.
+- **AI providers** (`app/llm/`): `AI_PROVIDER` picks one of three adapters behind the interface in `base.py`
+  (`Provider.ask` for one request with a structured answer, `check` for the settings page). `splitter` and
+  `sorter` build requests from neutral parts (`TextPart`, `ImagePart`) and never see an SDK. `anthropic_api.py`:
+  `client.beta.messages.parse(output_format=…)`. `openai_api.py`: `client.chat.completions.parse(response_format=…)`
+  for the OpenAI API and compatible servers. `ollama_api.py`: plain `httpx` against `/api/chat` with `format` =
+  JSON schema. Every adapter translates the errors of its API into `AiError` with a message that names the
+  provider (`ai.provider.*`).
+  The interface learns about the provider from `/api/config` and `/api/status` (`ai_provider`, `ai_host`,
+  `ai_free`, `connections.ai.kind`); every text that depends on it comes from `app/static/js/aimodel.js`.
 - **AI split** (`app/splitter.py`): the batch is asked in overlapping windows; in the overlap the later window
-  wins except for its first page. Structured answers via `client.beta.messages.parse(output_format=…)`.
+  wins except for its first page.
 - **AI sort** (`app/sorter.py`, only on request from the review): (1) a profile per page from the image, in
   windows of at most 8 pages, read concurrently; (2) the same once more, rotated, for pages that are not upright;
   (3) one request with only the text of all profiles for the order. Between (2) and (3) the service itself
@@ -88,8 +97,23 @@ result and imports the documents into paperless-ngx. Purpose and usage: [README.
 
 ## Pitfalls
 
-- **Anthropic SDK 2.x** builds on `httpx2`, not `httpx`. The Paperless client uses `httpx`; both are installed.
-  Build SDK exceptions in tests with `httpx2.Request`.
+- **Anthropic SDK 2.x and OpenAI SDK 3.x** build on `httpx2`, not `httpx`. The Paperless client and the Ollama
+  adapter use `httpx`; both are installed. Build SDK exceptions in tests with `httpx2.Request`.
+- **Providers differ in what a request may carry.** Only Anthropic gets an output limit (`max_tokens`) and always
+  an effort. The OpenAI adapter sends `reasoning_effort` only if `SPLIT_EFFORT` is set and no output limit at all:
+  compatible servers and models without reasoning reject parameters they do not know. The ladder of efforts for
+  the retry of the ordering request comes from `Provider.effort_levels`; an effort outside it is asked once.
+- **Ollama, context:** the adapter uses the native API because only it takes `options.num_ctx`; the
+  OpenAI-compatible endpoint ignores it. A prompt longer than the context is cut off without an error, the adapter
+  can only warn in the log when prompt and answer fill the context. Images go with a message as a whole, so every
+  page travels as its own user message ("Page n" plus image).
+- **Ollama, load:** requests run one at a time (`llm.base.CONCURRENCY`); the first one also loads the model, hence
+  the long timeout.
+- **Messages stored before there were providers** carry no `provider` value. `messages.DEFAULT_VALUES` fills it in
+  with the Anthropic API when such a message is rendered; a default must not have placeholders that default
+  again.
+- **A model without a price** (`Settings.ai_free`: Ollama, or both prices 0) costs nothing, so the cost limit
+  never applies; its analyses are still counted in the ledger.
 - **Models:** no forced tool call, no `temperature`, no `thinking: disabled` with the current models. Haiku models
   have no server-side fallback; `app/splitter.py` leaves `fallbacks` and the beta header out there. Prices per
   model are in `MODEL_PRICES` (`app/config.py`); a model without an entry needs both `PRICE_*` variables.
@@ -160,6 +184,9 @@ result and imports the documents into paperless-ngx. Purpose and usage: [README.
 ## Known gaps
 
 - The English prompts have been measured on a small sample only; other languages not at all.
+- The OpenAI-compatible and the Ollama provider are tested against fakes and a stub server only, never against a
+  real model: prompts, window sizes and `OLLAMA_NUM_CTX` are unmeasured there. Request cost of a truncated answer
+  is not counted for any provider.
 - Sorting: for one-sided letters without page numbers there is no evidence for a backward section. Above roughly
   120 non-blank pages the ordering request may hit the output limit even at reduced effort.
 - Scanning has been tested on one eSCL device. Paper jams and cancelling mid-scan are covered by the fake device
