@@ -1,6 +1,6 @@
 # Working with batches
 
-Prefer watching? The [video walkthrough](https://youtu.be/qKxcZUF309A) shows how it works in practice.
+Prefer watching? The [video walkthrough](https://youtu.be/qKxcZUF309A) explains what PaperlessSplit does and how the web interface works.
 
 A **batch** is one stack of paper that went through the scanner in one go and contains many documents. A document
 must never be spread over two batches.

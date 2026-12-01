@@ -9,7 +9,7 @@ the documents one by one through the Paperless API.
 
 ![Review view: pages of a batch with split points, preview on the right](docs/images/review.png)
 
-**Video walkthrough** on YouTube:
+**Video walkthrough** on YouTube: what PaperlessSplit does and how the web interface works.
 
 [![PaperlessSplit: one scan, fifty documents for paperless-ngx](https://img.youtube.com/vi/qKxcZUF309A/hqdefault.jpg)](https://youtu.be/qKxcZUF309A)
 

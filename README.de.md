@@ -11,7 +11,7 @@ lädt die fertigen Dokumente über die Paperless-API hoch.
 Dies ist die deutsche Kurzfassung mit der Bedienungsanleitung. Installation, Einstellungen und alles Weitere stehen
 auf Englisch in [README.md](README.md) und unter [docs/](docs/).
 
-**Erklärvideo** auf YouTube:
+**Erklärvideo** auf YouTube (englisch): was PaperlessSplit macht und wie die Oberfläche funktioniert.
 
 [![PaperlessSplit: one scan, fifty documents for paperless-ngx](https://img.youtube.com/vi/qKxcZUF309A/hqdefault.jpg)](https://youtu.be/qKxcZUF309A)
 
