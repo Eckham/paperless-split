@@ -5,6 +5,9 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+- Updated dependencies (anthropic 2.14, fastapi 0.165, httpx 0.29, pikepdf 10.18.3, pydantic 2.14.4, uvicorn 0.55)
+  and the GitHub Actions used for CI and releases
+
 ## [0.1.0] - 2026-12-01
 
 First public release.
