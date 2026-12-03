@@ -45,8 +45,11 @@ the usage is in the head of each file.
 ### AI provider
 
 PaperlessSplit was developed and measured with the Anthropic API. The other two providers are **experimental**:
-the prompts and the window sizes are tuned for Claude, and neither has been measured on real batches. Whatever
-you choose, the model must be able to read images and to answer in a given JSON schema.
+the prompts and the window sizes are tuned for Claude. Both have been tested with a local 27B vision model on a
+few real batches: split and sort run end to end with valid answers, but the quality has not been measured on a
+larger sample, and a local model needs several seconds per page. Whatever you choose, the model must be able to
+read images and to answer in a given JSON schema. Before relying on a model, measure it with the tools above;
+with a free model (both prices 0) they cost nothing.
 
 **Anthropic** (default)
 
@@ -69,8 +72,10 @@ PRICE_INPUT_USD_PER_MTOK=0.25      # look the prices of your model up; they are 
 PRICE_OUTPUT_USD_PER_MTOK=2.00
 ```
 
-`SPLIT_EFFORT` is only sent when you set it (as `reasoning_effort`); models without reasoning reject it. No output
-limit is sent. The server must support structured outputs (`response_format` with a JSON schema).
+`SPLIT_EFFORT` is only sent when you set it (as `reasoning_effort`); models without reasoning reject it, and a
+local server may accept only the levels its chat template knows (one model in the tests took `low`, `medium` and
+`xhigh` and answered `high` with HTTP 500). No output limit is sent. The server must support structured outputs
+(`response_format` with a JSON schema).
 
 **Ollama** (a model on your own hardware)
 

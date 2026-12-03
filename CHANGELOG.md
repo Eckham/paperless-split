@@ -5,6 +5,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+- `tools/compare_split.py` and `tools/compare_sort.py` keep the prices from `PRICE_*_USD_PER_MTOK` as long as
+  the setting names the configured model; before, they refused every model without a built-in price. The JSON
+  output of `compare_split.py` names the deviation `deviation`
+- Documentation: the OpenAI-compatible and the Ollama provider have been tested with a local vision model on real
+  batches; both stay experimental
+
 ## [0.2.0] - 2026-12-01
 
 - Other AI providers besides Anthropic, chosen with `AI_PROVIDER`: `openai` for the OpenAI API and every server

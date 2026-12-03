@@ -133,13 +133,16 @@ def load_batches(data_dir: Path, include_all: bool, only: list[str]) -> list[Bat
 def with_setting(base: Settings, text: str) -> Settings:
     """Parses "model:effort:image size"; empty or missing parts keep the current setup."""
     parts = [*text.split(":"), "", ""][:3]
+    model = parts[0] or base.model
+    # Prices from PRICE_*_USD_PER_MTOK belong to the configured model; another model uses its known price
+    keep_price = model == base.model
     return replace(
         base,
-        model=parts[0] or base.model,
+        model=model,
         effort=parts[1] or base.effort,
         image_px=int(parts[2]) if parts[2] else base.image_px,
-        price_input=None,
-        price_output=None,
+        price_input=base.price_input if keep_price else None,
+        price_output=base.price_output if keep_price else None,
     )
 
 

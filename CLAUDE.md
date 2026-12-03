@@ -184,9 +184,10 @@ result and imports the documents into paperless-ngx. Purpose and usage: [README.
 ## Known gaps
 
 - The English prompts have been measured on a small sample only; other languages not at all.
-- The OpenAI-compatible and the Ollama provider are tested against fakes and a stub server only, never against a
-  real model: prompts, window sizes and `OLLAMA_NUM_CTX` are unmeasured there. Request cost of a truncated answer
-  is not counted for any provider.
+- The OpenAI-compatible and the Ollama provider ran against a real local vision model (27B, served by llama.cpp)
+  on a few confirmed batches only: split and sort end to end, answers valid, quality not measured on a larger
+  sample. Not tested against the OpenAI API itself. Prompts, window sizes and `OLLAMA_NUM_CTX` are not tuned for
+  local models. Request cost of a truncated answer is not counted for any provider.
 - Sorting: for one-sided letters without page numbers there is no evidence for a backward section. Above roughly
   120 non-blank pages the ordering request may hit the output limit even at reduced effort.
 - Scanning has been tested on one eSCL device. Paper jams and cancelling mid-scan are covered by the fake device

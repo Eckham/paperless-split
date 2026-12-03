@@ -97,8 +97,9 @@ edges elsewhere.
 - Tested with an HP Color LaserJet MFP M277dw (eSCL, feeder without duplex, flatbed) and an Epson ES-590W (scan
   to network folder). Other eSCL devices should work but are untested.
 - The AI part was developed and measured with the Anthropic API (Claude). OpenAI-compatible services and Ollama
-  are supported but experimental: the prompts and the window sizes are tuned for Claude, and neither has been
-  measured on real batches yet. Local vision models in particular tend to cope worse with many images per request.
+  are supported but experimental: the prompts and the window sizes are tuned for Claude. Both have been tested
+  with a local vision model on a few real batches (split and sort work end to end), but not measured on a larger
+  sample. Local vision models in particular tend to cope worse with many images per request and are much slower.
 - The prompts were written for German and English household paperwork. Results for other languages are unknown.
 - One user at a time. There are no accounts, no roles and no locking between browser tabs.
 - A batch holds at most 400 pages by default (`MAX_PAGES`).

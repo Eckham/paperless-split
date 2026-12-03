@@ -5,6 +5,8 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
+import pytest
+
 from app.config import Settings
 from app.models import REASON_BLANK, REASON_SEPARATOR, Batch, Page
 from app.splitter import PageVerdict
@@ -90,10 +92,20 @@ def test_evaluate_separator_only_seen_by_the_ai() -> None:
 
 
 def test_setting_parses_parts_and_takes_list_prices() -> None:
-    base = Settings(price_input=3.0, price_output=15.0)
+    base = Settings(model="claude-sonnet-5-5", price_input=3.0, price_output=15.0)
     s = compare_split.with_setting(base, "claude-haiku-5-5:high:768")
     assert (s.model, s.effort, s.image_px) == ("claude-haiku-5-5", "high", 768)
     assert s.prices == (0.10, 0.50)
     same = compare_split.with_setting(base, "")
     assert (same.model, same.effort, same.image_px) == (base.model, base.effort, base.image_px)
     assert compare_split.with_setting(base, "::768").image_px == 768
+
+
+def test_setting_keeps_own_prices_for_the_configured_model() -> None:
+    # A model without a list price (e.g. behind an OpenAI-compatible server) keeps PRICE_*_USD_PER_MTOK
+    base = Settings(ai_provider="openai", model="local-model", price_input=0.0, price_output=0.0)
+    for text in ("", ":low", "local-model:medium:768"):
+        assert compare_split.with_setting(base, text).prices == (0.0, 0.0)
+    assert compare_split.with_setting(base, "claude-haiku-5-5").prices == (0.10, 0.50)
+    with pytest.raises(ValueError, match="No price is known"):
+        compare_split.with_setting(base, "other-model")
