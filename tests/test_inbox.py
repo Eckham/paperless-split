@@ -9,8 +9,9 @@ from pathlib import Path
 
 import pytest
 
-from app import jobs, pdf_ops
+from app import jobs
 from app.config import Settings
+from app.imaging import pdf_ops
 from app.inbox import PATIENCE_S, Inbox, default_batch_name, has_eof_marker
 from app.messages import translate
 from app.models import REASON_BLANK, BatchStatus

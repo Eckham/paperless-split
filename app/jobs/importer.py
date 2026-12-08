@@ -8,8 +8,8 @@ import time
 from collections.abc import Callable
 from datetime import datetime
 
-from .. import pdf_ops
 from ..config import Settings
+from ..imaging import pdf_ops
 from ..messages import M, Text, message_from
 from ..models import BatchStatus, DocStatus
 from ..paperless import PaperlessClient, PaperlessError

@@ -5,7 +5,7 @@ from datetime import datetime
 import pytest
 from PIL import Image, ImageDraw
 
-from app.blank import dark_share, is_blank
+from app.imaging.blank import dark_share, is_blank
 from app.models import (
     AiHint,
     Batch,

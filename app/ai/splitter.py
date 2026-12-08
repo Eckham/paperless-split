@@ -10,10 +10,10 @@ from collections.abc import Callable, Sequence
 
 from pydantic import BaseModel
 
+from ..llm.base import HINT_SPLIT, AiError, ImagePart, Part, Provider, ResponseTruncated, TextPart, Usage
+from ..messages import DEFAULT, M
+from ..models import Confidence
 from .ai_texts import ai_text
-from .llm.base import HINT_SPLIT, AiError, ImagePart, Part, Provider, ResponseTruncated, TextPart, Usage
-from .messages import DEFAULT, M
-from .models import Confidence
 
 __all__ = [  # AiError, ResponseTruncated and Usage are part of this module's interface for its callers
     "HINT_SPLIT",

@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
+from ..ai.sorter import ArrangeFn, ReadFn
+from ..ai.splitter import AskFn
 from ..messages import Text
 from ..models import BatchStatus, Progress
 from ..paperless import PaperlessClient
 from ..scanner import ScannerClient
-from ..sorter import ArrangeFn, ReadFn
-from ..splitter import AskFn
 from ..store import Store
 
 AskerFactory = Callable[[Callable[[int], bytes], str], AskFn]

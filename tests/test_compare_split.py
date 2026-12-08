@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
+from app.ai.splitter import PageVerdict
 from app.config import Settings
 from app.models import REASON_BLANK, REASON_SEPARATOR, Batch, Page
-from app.splitter import PageVerdict
 
 # tools/ is not a package: the script is loaded by its path
 _SPEC = importlib.util.spec_from_file_location(

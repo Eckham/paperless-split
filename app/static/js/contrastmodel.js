@@ -2,7 +2,7 @@
 //
 // A faint page carries the measurements of the preparation: faint = { black, paper: [r, g, b], white: [r, g, b] }
 // (all 0–255) and the chosen kind: contrast = 'white' (paper becomes white, the default), 'paper' (paper colour
-// stays) or 'off'. The server does the same calculation for the AI image and the PDF (app/contrast.py: levels, decode).
+// stays) or 'off'. The server does the same calculation for the AI image and the PDF (app/imaging/contrast.py: levels, decode).
 
 import { t } from './i18n.js';
 

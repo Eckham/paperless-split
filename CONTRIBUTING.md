@@ -41,11 +41,11 @@ on the interface.
 | `app/jobs/` | background work, one module per use case (`scan`, `prepare`, `analyze`, `sort`, `divide`, `importer`, `cleanup`); `worker.py` runs them in queues and threads |
 | `app/scanner.py` | scanner via eSCL |
 | `app/inbox.py` | inbox folder |
-| `app/pdf_ops.py`, `app/blank.py`, `app/skew.py`, `app/contrast.py` | PDF handling and page measurements, all without AI |
-| `app/splitter.py`, `app/sorter.py` | AI split and AI sort: windows, checks, ordering; no knowledge of the provider |
+| `app/imaging/` | PDF handling and page measurements, all without AI (`pdf_ops`, `blank`, `skew`, `contrast`) |
+| `app/ai/` | AI split and AI sort (`splitter`, `sorter`, request texts in `ai_texts`): windows, checks, ordering; no knowledge of the provider |
 | `app/llm/` | AI providers behind one interface (`base.py`): Anthropic, OpenAI-compatible, Ollama |
 | `app/paperless.py` | Paperless API |
-| `app/messages.py`, `app/ai_texts.py` | server messages and request texts in every language |
+| `app/messages.py`, `app/ai/ai_texts.py` | server messages and request texts in every language |
 | `prompts/<language>/` | system prompts |
 | `app/static/` | interface: HTML, CSS, JavaScript modules without a build step |
 | `app/static/js/locales/` | interface texts per language |
@@ -63,7 +63,7 @@ coding assistants but reads just as well for humans.
   `app/static/js/locales/`. Server messages are `M("code", …)` with an entry per language in `app/messages.py`.
   The tests check that the catalogues match.
 - **Rules that exist twice stay in sync.** The review model lives in `app/models.py` and
-  `app/static/js/reviewmodel.js`, the contrast calculation in `app/contrast.py` and `contrastmodel.js`, the crop
+  `app/static/js/reviewmodel.js`, the contrast calculation in `app/imaging/contrast.py` and `contrastmodel.js`, the crop
   validation in `models.validate_crop` and `cropmodel.js`. Change both, and both test suites.
 - **Texts never go through `innerHTML`.** Batch names and AI texts are foreign input; use `h()` from `dom.js`.
 - **No secrets** in code, logs or the repository.
@@ -78,7 +78,7 @@ coding assistants but reads just as well for humans.
 ## Adding a language
 
 1. `app/static/js/locales/<code>.js` with the same keys as `en.js`, and register it in `i18n.js`.
-2. A text per message in `app/messages.py` and per key in `app/ai_texts.py`; add the code to `LANGUAGES`.
+2. A text per message in `app/messages.py` and per key in `app/ai/ai_texts.py`; add the code to `LANGUAGES`.
 3. `prompts/<code>/` with the three prompts. Keep field names and values of the answers unchanged.
 4. Measure the prompts on real batches with the comparison tools.
 

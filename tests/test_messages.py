@@ -1,4 +1,4 @@
-"""Multilingual support: messages (app/messages.py), request texts (app/ai_texts.py), prompts per language, API."""
+"""Multilingual support: messages (app/messages.py), request texts (app/ai/ai_texts.py), prompts per language, API."""
 
 from __future__ import annotations
 
@@ -11,12 +11,12 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from app.ai_texts import AI_TEXTS, ai_text
+from app.ai.ai_texts import AI_TEXTS, ai_text
+from app.ai.sorter import PageProfile, describe
 from app.config import Settings
 from app.main import create_app
 from app.messages import DEFAULT, LANGUAGES, TEXTS, M, Message, language_from, message_from, text, translate
 from app.models import Batch
-from app.sorter import PageProfile, describe
 from app.store import Store
 from tests.test_api import HEADERS, FakeWorker, upload_pdf
 

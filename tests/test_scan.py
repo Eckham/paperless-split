@@ -10,8 +10,9 @@ import pikepdf
 import pytest
 from PIL import Image
 
-from app import jobs, pdf_ops
+from app import jobs
 from app.config import Settings
+from app.imaging import pdf_ops
 from app.models import Batch, BatchStatus, Bundle, ScanRun, ScanState, scan_begin, scan_obstacle
 from app.scanner import OUTCOME_BUSY, OUTCOME_EMPTY, OUTCOME_JAM
 from app.store import BatchMissing, Store

@@ -11,8 +11,8 @@ from fastapi import Depends, HTTPException, Request
 from PIL import Image
 
 from .. import jobs
-from ..blank import content_box
 from ..config import Settings
+from ..imaging.blank import content_box
 from ..inbox import Inbox
 from ..messages import M
 from ..models import Batch, BatchStatus, DocStatus, group_pages, is_uncertain

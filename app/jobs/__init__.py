@@ -9,7 +9,7 @@ One module per use case: scan, prepare, analyze, sort, divide, importer, cleanup
 queues and threads. This package exports the names the API and the tests use.
 """
 
-from .. import pdf_ops
+from ..imaging import pdf_ops
 from ..scanner import OUTCOME_ERROR
 from ._common import (
     OUTCOME_CANCELLED,

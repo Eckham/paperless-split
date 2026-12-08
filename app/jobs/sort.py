@@ -5,13 +5,14 @@ from __future__ import annotations
 import logging
 from datetime import datetime
 
-from .. import llm, pdf_ops
+from .. import llm
+from ..ai.sorter import READ_CONCURRENCY, SortResult, moved_pages, sheet_numbers, slot_in, sort_pages
+from ..ai.splitter import AiError, Usage
 from ..config import Settings
+from ..imaging import pdf_ops
 from ..llm import not_configured
 from ..messages import M, Text, message_from
 from ..models import AiState, Batch, BatchStatus, MovedPage, Progress, RotatedPage, SortState
-from ..sorter import READ_CONCURRENCY, SortResult, moved_pages, sheet_numbers, slot_in, sort_pages
-from ..splitter import AiError, Usage
 from ..store import BatchMissing, Store
 from ._common import STEP_SORT, AskerFactory, SorterFactory
 from .analyze import analyze_batch
@@ -68,7 +69,7 @@ def begin_sort(
 def sort_batch(
     store: Store, settings: Settings, batch_id: str, sorter_factory: SorterFactory, asker_factory: AskerFactory
 ) -> None:
-    """Puts the pages into reading order with the AI and turns rotated pages upright (app/sorter.py).
+    """Puts the pages into reading order with the AI and turns rotated pages upright (app/ai/sorter.py).
 
     If something changed, the AI then suggests the split points again on the new order. If the sort fails
     or changes nothing, the batch goes back into review as it was. The state before was saved by the call

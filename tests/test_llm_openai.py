@@ -10,9 +10,9 @@ import pytest
 from openai.types.chat import ChatCompletion
 from pydantic import ValidationError
 
+from app.ai.splitter import WindowResult
 from app.llm.base import AiError, ImagePart, ResponseTruncated, TextPart
 from app.llm.openai_api import OpenAIProvider
-from app.splitter import WindowResult
 from tests.test_splitter import verdict
 
 URL = "https://api.openai.com/v1/chat/completions"

@@ -7,7 +7,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
-from .contrast import MIN_GAIN
+from .imaging.contrast import MIN_GAIN
 from .messages import DEFAULT, LANGUAGES, TITLE_EXAMPLES, TITLE_LANGUAGE
 
 TAG_MODES = ("manual", "auto", "none")
@@ -45,7 +45,7 @@ class Settings:
 
     data_dir: Path = Path("/data")
     # Prompts per language: <prompt_dir>/<language>/<name>.md (see prompt). Names: split_prompt (AI split),
-    # sort_profile_prompt and sort_order_prompt (AI sort, app/sorter.py)
+    # sort_profile_prompt and sort_order_prompt (AI sort, app/ai/sorter.py)
     prompt_dir: Path = Path(__file__).resolve().parent.parent / "prompts"
     # Language for batches without a browser (inbox folder): AI reasons and stored messages
     default_language: str = DEFAULT
@@ -92,13 +92,13 @@ class Settings:
     inbox_settle_s: float = 10.0  # a file must be unchanged for this long before it is taken
     inbox_share: str = ""  # address of the share, only shown in the settings
 
-    # Deskew pages scanned at an angle (without AI, see app/skew.py): range of the skew in degrees
+    # Deskew pages scanned at an angle (without AI, see app/imaging/skew.py): range of the skew in degrees
     deskew: bool = True
     deskew_min: float = 0.3
     deskew_max: float = 5.0
 
-    # Raise the contrast of faint pages (without AI, see app/contrast.py). contrast_min: the print must be able to
-    # become at least this much darker for a page to count as faint.
+    # Raise the contrast of faint pages (without AI, see app/imaging/contrast.py). contrast_min: the print must be
+    # able to become at least this much darker for a page to count as faint.
     contrast: bool = True
     contrast_min: float = MIN_GAIN
 

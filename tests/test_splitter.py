@@ -2,16 +2,8 @@ from __future__ import annotations
 
 import pytest
 
+from app.ai.splitter import AiError, Asker, PageVerdict, Usage, WindowResult, analyze, window
 from app.llm.base import ImagePart, TextPart
-from app.splitter import (
-    AiError,
-    Asker,
-    PageVerdict,
-    Usage,
-    WindowResult,
-    analyze,
-    window,
-)
 
 
 def verdict(

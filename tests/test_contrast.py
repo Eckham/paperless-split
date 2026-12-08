@@ -12,9 +12,10 @@ from fastapi.testclient import TestClient
 from PIL import Image, ImageDraw
 from pydantic import ValidationError
 
-from app import contrast, jobs, pdf_ops
-from app.blank import dark_share
+from app import jobs
 from app.config import Settings
+from app.imaging import contrast, pdf_ops
+from app.imaging.blank import dark_share
 from app.main import create_app
 from app.models import BatchStatus, Faint, Page, ReviewInput, apply_review, build_documents
 from app.store import Store

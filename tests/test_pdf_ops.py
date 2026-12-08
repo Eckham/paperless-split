@@ -7,7 +7,7 @@ import pikepdf
 import pytest
 from PIL import Image
 
-from app import pdf_ops
+from app.imaging import pdf_ops
 from tests.conftest import idents, make_pdf
 
 

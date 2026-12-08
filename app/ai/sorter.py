@@ -22,9 +22,9 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+from ..llm.base import AiError, Provider, ResponseTruncated, TextPart, Usage
+from ..messages import DEFAULT, M, Text
 from .ai_texts import ai_text
-from .llm.base import AiError, Provider, ResponseTruncated, TextPart, Usage
-from .messages import DEFAULT, M, Text
 from .splitter import page_images
 
 TopEdge = Literal["top", "right", "bottom", "left"]

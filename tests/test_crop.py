@@ -10,9 +10,10 @@ import pytest
 from PIL import Image, ImageDraw
 from pydantic import ValidationError
 
-from app import jobs, pdf_ops
-from app.blank import content_box, crop_image
+from app import jobs
 from app.config import Settings
+from app.imaging import pdf_ops
+from app.imaging.blank import content_box, crop_image
 from app.models import BatchStatus, Page, ReviewInput, build_documents, validate_crop
 from app.store import Store
 from tests.conftest import create_batch, weak_evidence

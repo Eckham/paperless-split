@@ -10,8 +10,9 @@ import pytest
 from fastapi.testclient import TestClient
 from PIL import Image, ImageDraw
 
-from app import jobs, pdf_ops, skew
+from app import jobs
 from app.config import Settings
+from app.imaging import pdf_ops, skew
 from app.main import create_app
 from app.models import BatchStatus, Page, ReviewInput, apply_review, build_documents
 from app.store import Store

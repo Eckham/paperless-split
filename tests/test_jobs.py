@@ -9,6 +9,8 @@ from pathlib import Path
 import pytest
 
 from app import jobs
+from app.ai.sorter import Move, Ordering, PageProfile, ProfileResult
+from app.ai.splitter import AiError, Usage, WindowResult
 from app.config import Settings
 from app.models import (
     NAME_MAX,
@@ -20,8 +22,6 @@ from app.models import (
     part_name,
 )
 from app.paperless import PaperlessError, TaskState
-from app.sorter import Move, Ordering, PageProfile, ProfileResult
-from app.splitter import AiError, Usage, WindowResult
 from app.store import Store
 from tests.conftest import create_batch, idents
 from tests.test_sorter import profile

@@ -10,8 +10,8 @@ from pathlib import Path
 
 from PIL import Image
 
-from .. import pdf_ops
 from ..config import Settings
+from ..imaging import pdf_ops
 from ..messages import M, Text, message_from
 from ..models import Batch, BatchStatus, ScanRun, scan_key
 from ..scanner import (

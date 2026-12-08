@@ -9,9 +9,9 @@ import httpx2
 import pytest
 from pydantic import ValidationError
 
+from app.ai.splitter import Asker, WindowResult
 from app.llm.anthropic_api import AnthropicProvider
 from app.llm.base import AiError, ResponseTruncated, TextPart
-from app.splitter import Asker, WindowResult
 from tests.test_splitter import verdict
 
 

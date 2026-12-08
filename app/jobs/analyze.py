@@ -5,12 +5,12 @@ from __future__ import annotations
 import logging
 from datetime import datetime
 
-from .. import pdf_ops
+from ..ai.splitter import AiError, Usage, analyze
 from ..config import Settings
+from ..imaging import pdf_ops
 from ..llm import not_configured
 from ..messages import M, Text, message_from
 from ..models import REASON_SEPARATOR, TITLE_MAX, AiHint, AiState, Batch, BatchStatus, Progress
-from ..splitter import AiError, Usage, analyze
 from ..store import Store
 from ._common import STEP_AI, AskerFactory
 

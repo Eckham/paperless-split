@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .messages import DEFAULT
+from ..messages import DEFAULT
 
 AI_TEXTS: dict[str, dict[str, str]] = {
     "de": {

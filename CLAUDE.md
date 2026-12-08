@@ -11,7 +11,7 @@ result and imports the documents into paperless-ngx. Purpose and usage: [README.
   The interface is bilingual (German, English): no visible text is hard-coded. Interface texts only via `t()` from
   `app/static/js/i18n.js` with entries in **both** catalogues `locales/de.js` and `locales/en.js`; server messages
   only as `M("code", …)` with an entry in `app/messages.py` (both languages). Prompts per language in
-  `prompts/<language>/`, request texts in `app/ai_texts.py`. The tests check that all catalogues match.
+  `prompts/<language>/`, request texts in `app/ai/ai_texts.py`. The tests check that all catalogues match.
 - **Never re-encode pages:** PDFs are only reordered, rotated and divided with pikepdf, scanned JPEGs are embedded
   unchanged. Rendering is for previews and the AI only. Deskewing only rotates the display of the page (rotation
   matrix around the page content), contrast enhancement only sets a `/Decode` array on the image object.
@@ -43,12 +43,12 @@ result and imports the documents into paperless-ngx. Purpose and usage: [README.
   (`app/models.py`): change both and both test suites. The review keeps its state in the browser and saves the
   whole page list via `PUT /api/batches/{id}/review`; the server only checks that these are exactly the pages of
   the batch.
-- **Deskew** (`skew` = measured angle in degrees counter-clockwise, `deskew` = apply): `app/skew.py` measures in
+- **Deskew** (`skew` = measured angle in degrees counter-clockwise, `deskew` = apply): `app/imaging/skew.py` measures in
   the preparation on the preview image (projection profile, Pillow only). `merged.pdf` stays untouched. Skewed
   pages have two previews: `large`/`thumb` deskewed, `large_raw`/`thumb_raw` as scanned. In the PDF
   `pdf_ops.straighten` wraps the page content in a rotation matrix at import. The crop refers to the deskewed
   page: rotate first, then set the boxes.
-- **Contrast** (`faint` = measurements or `null`, `contrast` = `white` | `paper` | `off`): `app/contrast.py`
+- **Contrast** (`faint` = measurements or `null`, `contrast` = `white` | `paper` | `off`): `app/imaging/contrast.py`
   measures on the preview image, only for pages that are scanned images (`pdf_ops.contrast_pages`). Blank pages
   and skew are measured on the enhanced image. The stretch is linear per channel between black and white point
   (`contrast.levels`), in four places with the same numbers: blank/skew/AI image (`contrast.apply`), preview in
@@ -66,9 +66,9 @@ result and imports the documents into paperless-ngx. Purpose and usage: [README.
   provider (`ai.provider.*`).
   The interface learns about the provider from `/api/config` and `/api/status` (`ai_provider`, `ai_host`,
   `ai_free`, `connections.ai.kind`); every text that depends on it comes from `app/static/js/aimodel.js`.
-- **AI split** (`app/splitter.py`): the batch is asked in overlapping windows; in the overlap the later window
+- **AI split** (`app/ai/splitter.py`): the batch is asked in overlapping windows; in the overlap the later window
   wins except for its first page.
-- **AI sort** (`app/sorter.py`, only on request from the review): (1) a profile per page from the image, in
+- **AI sort** (`app/ai/sorter.py`, only on request from the review): (1) a profile per page from the image, in
   windows of at most 8 pages, read concurrently; (2) the same once more, rotated, for pages that are not upright;
   (3) one request with only the text of all profiles for the order. Between (2) and (3) the service itself
   reverses sections that lie backward according to the profiles (`sorter.backward_sections`).
@@ -115,7 +115,7 @@ result and imports the documents into paperless-ngx. Purpose and usage: [README.
 - **A model without a price** (`Settings.ai_free`: Ollama, or both prices 0) costs nothing, so the cost limit
   never applies; its analyses are still counted in the ledger.
 - **Models:** no forced tool call, no `temperature`, no `thinking: disabled` with the current models. Haiku models
-  have no server-side fallback; `app/splitter.py` leaves `fallbacks` and the beta header out there. Prices per
+  have no server-side fallback; `app/ai/splitter.py` leaves `fallbacks` and the beta header out there. Prices per
   model are in `MODEL_PRICES` (`app/config.py`); a model without an entry needs both `PRICE_*` variables.
 - **Truncated answers:** if a structured answer breaks off at the output limit, `client.beta.messages.parse`
   already fails while parsing the JSON; you never see `stop_reason`. `splitter.ask_model` turns that into an

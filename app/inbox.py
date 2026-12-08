@@ -22,8 +22,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
-from . import pdf_ops
 from .config import Settings
+from .imaging import pdf_ops
 from .messages import DEFAULT, M, Message, Text, message_from, without_filename
 from .models import Batch
 from .store import Store, write_atomic

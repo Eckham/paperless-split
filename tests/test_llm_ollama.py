@@ -7,9 +7,9 @@ import json
 import httpx
 import pytest
 
+from app.ai.splitter import WindowResult
 from app.llm.base import AiError, ImagePart, ResponseTruncated, TextPart
 from app.llm.ollama_api import OllamaProvider, messages
-from app.splitter import WindowResult
 from tests.test_splitter import verdict
 
 BASE = "http://ollama.example.org:11434"

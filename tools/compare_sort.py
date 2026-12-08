@@ -38,12 +38,13 @@ import time
 from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 
-from app import llm, pdf_ops
+from app import llm
+from app.ai.sorter import READ_CONCURRENCY, Sorter, moved_pages, sheet_numbers, sort_pages
+from app.ai.splitter import AiError, Usage
 from app.config import Settings
+from app.imaging import pdf_ops
 from app.messages import LANGUAGES
 from app.models import Batch, BatchStatus, group_pages
-from app.sorter import READ_CONCURRENCY, Sorter, moved_pages, sheet_numbers, sort_pages
-from app.splitter import AiError, Usage
 
 DISTURBANCES = ("correct", "pairs", "upside_down", "misfed", "backward", "flipped", "scattered")
 

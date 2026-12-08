@@ -13,11 +13,11 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
-from .contrast import levels
+from .imaging.contrast import levels
 from .messages import M, Message, Text
 
 Confidence = Literal["high", "medium", "low"]
-# Contrast of a faint page: paper becomes white, paper colour stays, no enhancement (see app/contrast.py)
+# Contrast of a faint page: paper becomes white, paper colour stays, no enhancement (see app/imaging/contrast.py)
 ContrastKind = Literal["white", "paper", "off"]
 TagMode = Literal["manual", "auto", "none"]
 Rotation = Literal[0, 90, 180, 270]
@@ -96,7 +96,7 @@ class AiHint(BaseModel):
 
 
 class Faint(BaseModel):
-    """Measurements of a page with faint print (app/contrast.py), all 0–255."""
+    """Measurements of a page with faint print (app/imaging/contrast.py), all 0–255."""
 
     black: int  # grey value from which the print should count as black
     paper: list[int]  # mean paper colour (R, G, B)
@@ -186,7 +186,7 @@ class RotatedPage(BaseModel):
 
 
 class SortState(BaseModel):
-    """The AI sort of a batch (app/sorter.py): the request, the result and the state before."""
+    """The AI sort of a batch (app/ai/sorter.py): the request, the result and the state before."""
 
     running: bool = False  # scheduled or in progress; after a restart the sort is repeated
     # Only a range is sorted: the pages (Page.id) of the range in the order before the sort.

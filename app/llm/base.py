@@ -1,6 +1,6 @@
 """What every AI provider has in common: the neutral content of a request, usage, errors and the interface.
 
-The AI split (app/splitter.py) and the AI sort (app/sorter.py) only know this module. A provider turns the
+The AI split (app/ai/splitter.py) and the AI sort (app/ai/sorter.py) only know this module. A provider turns the
 neutral parts into the request of its API, asks for a structured answer and translates the errors of its API
 into AiError with a message for the user.
 """

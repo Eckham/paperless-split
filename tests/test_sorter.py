@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from app.sorter import (
+from app.ai.sorter import (
     REASON_BACKWARD,
     ROTATION,
     Move,
@@ -22,7 +22,7 @@ from app.sorter import (
     slot_in,
     sort_pages,
 )
-from app.splitter import AiError, ResponseTruncated, Usage
+from app.ai.splitter import AiError, ResponseTruncated, Usage
 from tests.test_llm_anthropic import FakeClient, _reply, provider
 
 

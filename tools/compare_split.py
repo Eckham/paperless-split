@@ -24,11 +24,12 @@ import sys
 from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 
-from app import jobs, llm, pdf_ops
+from app import jobs, llm
+from app.ai.splitter import AiError, Asker, AskFn, Usage, analyze
 from app.config import Settings
+from app.imaging import pdf_ops
 from app.messages import LANGUAGES
 from app.models import REASON_BLANK, REASON_SEPARATOR, Batch, BatchStatus
-from app.splitter import AiError, Asker, AskFn, Usage, analyze
 
 
 @dataclass

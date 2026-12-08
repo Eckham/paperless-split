@@ -8,9 +8,9 @@ import shutil
 
 from PIL import Image
 
-from .. import contrast, pdf_ops, skew
-from ..blank import crop_image, dark_share, is_blank
 from ..config import Settings
+from ..imaging import contrast, pdf_ops, skew
+from ..imaging.blank import crop_image, dark_share, is_blank
 from ..messages import M, message_from
 from ..models import REASON_BLANK, BatchStatus, Faint, Page, Progress, scan_key
 from ..store import BatchMissing, Store

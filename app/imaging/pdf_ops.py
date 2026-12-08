@@ -16,9 +16,9 @@ import pikepdf
 import pypdfium2 as pdfium
 from PIL import Image
 
+from ..messages import M
 from . import contrast
 from .blank import crop_image
-from .messages import M
 
 THUMB_PX = 320
 LARGE_PX = 1400
