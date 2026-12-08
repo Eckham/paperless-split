@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-08
+
 - Every language is now one folder, `locales/<code>/`, with interface texts, server messages, AI request texts and
   prompts. A new language needs no code change: copy `locales/en/`, translate, done. The language switch in the
   header shows whatever languages the server has. A text missing in a language shows the English one
@@ -16,6 +18,8 @@ All notable changes to this project are documented here. The format follows
   output of `compare_split.py` names the deviation `deviation`
 - Documentation: the OpenAI-compatible and the Ollama provider have been tested with a local vision model on real
   batches; both stay experimental
+- Internal: the code is grouped into packages (`app/api/` with one router per area, `app/jobs/` with one module
+  per use case, `app/imaging/`, `app/ai/`), and every public name has a docstring checked by ruff
 
 ## [0.2.0] - 2026-12-01
 
