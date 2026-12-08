@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import {
   fromPage, job, toPage, holds, bounds, hint, isWholeBatch, confirmation, sortable, divideQuestion, divideHint, between,
 } from '../../app/static/js/rangemodel.js';
+import './locales.mjs';
 import { setLanguage } from '../../app/static/js/i18n.js';
 
 // The assertions below check the German texts

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import './locales.mjs';
 import { cleanName, inboxHints, origin, originExtra, renamable } from '../../app/static/js/inboxmodel.js';
 import { setLanguage } from '../../app/static/js/i18n.js';
 

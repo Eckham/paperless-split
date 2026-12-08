@@ -1,0 +1,9 @@
+{
+  "name": "English",
+  "locale": "en-GB",
+  "language_names": {
+    "de": "German",
+    "en": "English"
+  },
+  "title_examples": "“Invoice Stadtwerke Musterstadt 03/2019”, “Bank statement Musterbank 4/2019”"
+}

@@ -8,7 +8,10 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .imaging.contrast import MIN_GAIN
-from .messages import DEFAULT, LANGUAGES, TITLE_EXAMPLES, TITLE_LANGUAGE
+from .locales import LANGUAGES as LANGUAGE_FOLDERS
+from .locales import REFERENCE
+from .locales import ROOT as LOCALES_ROOT
+from .messages import DEFAULT, LANGUAGES
 
 TAG_MODES = ("manual", "auto", "none")
 SCAN_DPI = (200, 300)
@@ -45,8 +48,8 @@ class Settings:
 
     data_dir: Path = Path("/data")
     # Prompts per language: <prompt_dir>/<language>/<name>.md (see prompt). Names: split_prompt (AI split),
-    # sort_profile_prompt and sort_order_prompt (AI sort, app/ai/sorter.py)
-    prompt_dir: Path = Path(__file__).resolve().parent.parent / "prompts"
+    # sort_profile_prompt and sort_order_prompt (AI sort, app/ai/sorter.py). Built in: the language folders.
+    prompt_dir: Path = LOCALES_ROOT
     # Language for batches without a browser (inbox folder): AI reasons and stored messages
     default_language: str = DEFAULT
 
@@ -241,20 +244,21 @@ class Settings:
         )
 
     def prompt(self, name: str, language: str) -> str:
-        """Text of the prompt `name` in the language; if it does not exist there, the prompt of the default language.
+        """Text of the prompt `name` in the language.
 
-        Titles are always requested in the language of the instance (placeholders {title_language} and
-        {title_examples}), because they end up in Paperless.
+        If the language has no such file, the English one applies, then that of the default language. Titles are
+        always requested in the language of the instance (placeholders {title_language} and {title_examples}),
+        because they end up in Paperless.
         """
-        file = self.prompt_dir / language / f"{name}.md"
-        if not file.is_file():
-            language = DEFAULT
-            file = self.prompt_dir / language / f"{name}.md"
-        names = TITLE_LANGUAGE.get(language, TITLE_LANGUAGE["en"])
+        tried = dict.fromkeys((language, REFERENCE, self.default_language, DEFAULT))
+        found = next((c for c in tried if (self.prompt_dir / c / f"{name}.md").is_file()), language)
+        file = self.prompt_dir / found / f"{name}.md"
+        folder = LANGUAGE_FOLDERS.get(found, LANGUAGE_FOLDERS[REFERENCE])
+        examples = LANGUAGE_FOLDERS.get(self.default_language, LANGUAGE_FOLDERS[REFERENCE]).title_examples
         return (
             file.read_text(encoding="utf-8")
-            .replace("{title_language}", names[self.default_language])
-            .replace("{title_examples}", TITLE_EXAMPLES[self.default_language])
+            .replace("{title_language}", folder.name_of(self.default_language))
+            .replace("{title_examples}", examples)
         )
 
     @property

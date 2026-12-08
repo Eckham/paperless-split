@@ -5,5 +5,5 @@ tools
 design-artifact
 **/__pycache__
 *.md
-!prompts/*.md
+!locales/*/*.md
 .github

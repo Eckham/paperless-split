@@ -17,6 +17,7 @@ import {
   moveBefore,
   toInput,
 } from '../../app/static/js/reviewmodel.js';
+import './locales.mjs';
 import { setLanguage } from '../../app/static/js/i18n.js';
 
 // The assertions below check the German texts

@@ -8,11 +8,12 @@ from datetime import datetime
 from typing import Any
 from urllib.parse import urlsplit
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Response
 
 from .. import jobs, llm
 from ..config import AI_ACCESS, OPENAI_HOST
 from ..llm import AiError
+from ..locales import LANGUAGES, ui_catalog
 from ..messages import M, message_from
 from ..paperless import PaperlessClient, PaperlessError
 from .context import AppContext, Ctx
@@ -132,7 +133,18 @@ def config(ctx: Ctx) -> dict[str, Any]:
         "inbox": ctx.inbox is not None,
         "deskew": settings.deskew,
         "contrast": settings.contrast,
+        # Languages of the interface (locales/), for the switch and to pick the browser's language
+        "languages": [{"code": c, "name": lang.name, "locale": lang.locale} for c, lang in LANGUAGES.items()],
     }
+
+
+@router.get("/locales/{code}")
+def locale_texts(code: str) -> Response:
+    """Interface texts of a language (locales/<code>/ui.json), fetched by the browser before it draws."""
+    if code not in LANGUAGES:
+        raise HTTPException(404, M("api.not_found"))
+    # Revalidated like the interface's own files, so an update brings new texts at once
+    return Response(ui_catalog(code), media_type="application/json", headers={"Cache-Control": "no-cache"})
 
 
 @router.get("/status")

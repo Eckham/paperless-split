@@ -11,7 +11,7 @@ COPY requirements.txt ./
 RUN pip install --no-cache-dir --disable-pip-version-check --root-user-action=ignore -r requirements.txt
 
 COPY app/ app/
-COPY prompts/ prompts/
+COPY locales/ locales/
 # A fresh Docker volume mounted at /data takes over this ownership
 RUN mkdir /data && chown 1000:1000 /data
 

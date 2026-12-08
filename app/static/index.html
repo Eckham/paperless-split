@@ -15,15 +15,13 @@
       <svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="16" height="22" rx="2"></rect><path d="M2 13h3M9 13h2M15 13h2M21 13h3"></path></svg>
       <span>PaperlessSplit</span>
     </a>
-    <!-- main.js sets texts with data-t in the chosen language (js/locales/) -->
+    <!-- main.js sets texts with data-t in the chosen language (locales/<code>/ui.json) -->
     <nav class="mainnav" aria-label="Hauptnavigation" data-t-aria-label="header.mainnav">
       <a href="#/" data-nav="batches" data-t="header.batches">Stapel</a>
       <a href="#/settings" data-nav="settings" data-t="header.settings">Einstellungen</a>
     </nav>
-    <div class="langswitch" role="group" aria-label="Sprache" data-t-aria-label="header.language">
-      <button type="button" lang="de" title="Deutsch" data-lang="de" aria-pressed="false">DE</button>
-      <button type="button" lang="en" title="English" data-lang="en" aria-pressed="false">EN</button>
-    </div>
+    <!-- one button per language, built by main.js from /api/config -->
+    <div class="langswitch" hidden role="group" aria-label="Language" data-t-aria-label="header.language"></div>
     <a class="external" id="paperless-link" href="#" target="_blank" rel="noopener"><span data-t="header.paperless">Paperless öffnen</span>
       <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3H3v10h10v-3M9 3h4v4M13 3L7 9"></path></svg>
     </a>

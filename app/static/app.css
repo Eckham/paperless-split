@@ -96,6 +96,7 @@ main:focus { outline: none; }
 .mainnav a { display: flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 8px; color: var(--text-2); font-weight: 500; text-decoration: none; }
 .mainnav a[aria-current="page"] { background: var(--accent-bg); color: var(--accent-dark); font-weight: 600; }
 /* Language switch in the header (DE | EN), chosen language highlighted */
+.langswitch[hidden] { display: none; }
 .langswitch { display: flex; border: 1px solid var(--border-strong); border-radius: 8px; overflow: hidden; }
 .langswitch button { min-width: 44px; min-height: 42px; padding: 0 10px; background: var(--surface); color: var(--text-2); border: 0; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; }
 .langswitch button + button { border-left: 1px solid var(--border-strong); }

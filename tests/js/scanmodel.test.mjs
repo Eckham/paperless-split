@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import './locales.mjs';
 import { largeView, situation, disturbanceText } from '../../app/static/js/scanmodel.js';
 import { setLanguage } from '../../app/static/js/i18n.js';
 

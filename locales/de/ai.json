@@ -1,0 +1,21 @@
+{
+  "page": "Seite {n}",
+  "first_page": "Seite 1 ist die erste Seite des Stapels.",
+  "not_first_page": "Seite {first} ist nicht die erste Seite des Stapels, die Seiten davor siehst du hier nicht.",
+  "judge": "Beurteile die Seiten {first} bis {last}. {direction}",
+  "page_profiles": "Erstelle je einen Steckbrief für diese Seiten: {numbers}.",
+  "arrange": "Der Stapel hat {count} Seiten mit Inhalt. {hint}Die Steckbriefe in der jetzigen Reihenfolge:\n\n{profiles}\n\nGib die Seitennummern in Lesereihenfolge zurück.",
+  "sheet_hint": "Der Stapel kommt vom Dokumentenscanner, der in einem Durchlauf beide Seiten eines Blatts liest. Zwei Seiten mit derselben Blattnummer sind dann Vorder- und Rückseite desselben Blatts Papier: Sie gehören zusammen und liegen direkt hintereinander, offen ist nur, welche der beiden zuerst kommt. Lag ein Bündel falsch herum im Einzug, liegt es als Ganzes rückwärts: Die Blätter kommen in umgekehrter Reihenfolge, und bei jedem Blatt liegt die Rückseite vorn. Liegt in einem Abschnitt bei den Blättern, bei denen es eindeutig ist (Seitenangabe, Briefkopf, Textlauf), die Rückseite vorn, kehre deshalb den ganzen Abschnitt um, Blatt für Blatt und Seite für Seite, auch die Blätter, deren Rückseite für sich allein nichts verrät. Liegt nur bei einem einzelnen Blatt die Rückseite vorn, tausche nur dessen beide Seiten. Blätter mit nur einer Seite haben eine leere Rückseite. Passt der Inhalt bei mehreren Blättern gar nicht zusammen, wurde einseitig gescannt: Dann sagen die Blattnummern nichts.",
+  "profile_page": "Seite {n}",
+  "profile_sheet": " (Blatt {sheet})",
+  "role": "Rolle",
+  "sender": "Absender",
+  "document_type": "Art",
+  "date": "Datum",
+  "identifiers": "Kennzeichen",
+  "page_label": "Seitenangabe",
+  "starts": "beginnt mit „{text}“",
+  "starts_mid": "beginnt mitten im Text mit „{text}“",
+  "ends": "endet mit „{text}“",
+  "ends_mid": "endet mitten im Text mit „{text}“"
+}

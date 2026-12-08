@@ -1,28 +1,36 @@
 // Language of the interface: selection, texts and formats. Usable without a DOM (node --test): without a browser
 // the default language applies.
 //
-// Texts are in locales/<language>.js per language, grouped by view, and are fetched with t('batches.title').
-// Placeholders are written {name}. An entry with { one, other } is a plural: values.n picks the form by the
-// rules of the language (Intl.PluralRules). Messages of the server arrive translated already (header X-Language,
-// see api.js and app/messages.py). Always add new texts to every catalogue (tests/js/i18n.test.mjs).
+// Every language is a folder locales/<code>/ on the server; this module knows none of them by name. The server
+// lists them in /api/config (setLanguages) and delivers the texts of one from /api/locales/<code> (loadLanguage).
+// Texts are grouped by view and fetched with t('batches.title'). Placeholders are written {name}. An entry with
+// { one, other, … } is a plural: values.n picks the form by the rules of the language (Intl.PluralRules).
+// Messages of the server arrive translated already (header X-Language, see api.js and app/messages.py). English
+// is the reference: a key missing in a language shows the English text (tests/js/i18n.test.mjs).
 
-import de from './locales/de.js';
-import en from './locales/en.js';
-
-export const CATALOGS = { de, en };
-export const LANGUAGES = Object.keys(CATALOGS);
 export const DEFAULT = 'en';
-// Name of every language in itself, for the switch
-export const NAMES = { de: 'Deutsch', en: 'English' };
-const LOCALE = { de: 'de-DE', en: 'en-GB' };
 const STORAGE = 'paperlesssplit.language';
 
+// Known languages: [{ code, name, locale }]; until the server has answered only the reference language
+let known = [{ code: DEFAULT, name: 'English', locale: 'en-GB' }];
+const catalogs = {};
+
+/** Codes of the known languages. */
+export function languages() {
+  return known.map((l) => l.code);
+}
+
+/** The known languages with name (in itself, for the switch) and locale. */
+export function languageList() {
+  return known.slice();
+}
+
 /** The language at start: the remembered one, else the first known one from the browser's list, else the default. */
-export function detect(remembered, preferred = []) {
-  if (LANGUAGES.includes(remembered)) return remembered;
+export function detect(remembered, preferred = [], codes = languages()) {
+  if (codes.includes(remembered)) return remembered;
   for (const entry of preferred || []) {
     const short = String(entry || '').slice(0, 2).toLowerCase();
-    if (LANGUAGES.includes(short)) return short;
+    if (codes.includes(short)) return short;
   }
   return DEFAULT;
 }
@@ -39,8 +47,46 @@ function initialLanguage() {
   return detect(remembered, nav.languages && nav.languages.length ? nav.languages : [nav.language]);
 }
 
-let active = initialLanguage();
-let rules = new Intl.PluralRules(LOCALE[active]);
+let active = DEFAULT;
+let rules = new Intl.PluralRules('en-GB');
+
+function activate(code) {
+  active = code;
+  rules = new Intl.PluralRules(locale());
+  if (typeof document !== 'undefined') document.documentElement.lang = code;
+}
+
+/** Takes the list of languages from the server and picks the language at start among them. */
+export function setLanguages(list) {
+  if (Array.isArray(list) && list.some((l) => l && l.code === DEFAULT)) known = list.slice();
+  activate(initialLanguage());
+}
+
+/** Registers the texts of a language (loadLanguage does it after fetching; the tests directly). */
+export function addCatalog(code, catalog) {
+  catalogs[code] = catalog;
+}
+
+/**
+ * Fetches the texts of the language and of the reference language, if not there yet. A failed fetch leaves the
+ * language without texts: t() then falls back to English, then to the key.
+ */
+export async function loadLanguage(code, fetchCatalog = defaultFetch) {
+  for (const c of new Set([DEFAULT, code])) {
+    if (catalogs[c]) continue;
+    try {
+      catalogs[c] = await fetchCatalog(c);
+    } catch (error) {
+      console.error(`texts for ${c} not loaded`, error);
+    }
+  }
+}
+
+async function defaultFetch(code) {
+  const reply = await fetch(`/api/locales/${encodeURIComponent(code)}`);
+  if (!reply.ok) throw new Error(`HTTP ${reply.status}`);
+  return reply.json();
+}
 
 export function language() {
   return active;
@@ -48,15 +94,17 @@ export function language() {
 
 /** Locale for Intl formats (date, numbers). */
 export function locale() {
-  return LOCALE[active];
+  const entry = known.find((l) => l.code === active);
+  return (entry && entry.locale) || 'en-GB';
 }
 
-/** Switches the language. remember: keep it in the browser for the next visit. */
+/**
+ * Switches the language; its texts must be loaded (loadLanguage). remember: keep it in the browser for the next
+ * visit.
+ */
 export function setLanguage(code, { rememberChoice = true } = {}) {
-  if (!LANGUAGES.includes(code)) return;
-  active = code;
-  rules = new Intl.PluralRules(LOCALE[active]);
-  if (typeof document !== 'undefined') document.documentElement.lang = code;
+  if (!languages().includes(code)) return;
+  activate(code);
   if (rememberChoice && typeof window !== 'undefined') {
     try {
       window.localStorage.setItem(STORAGE, code);
@@ -82,10 +130,10 @@ export function setGlobals(values) {
   globals = { ...values };
 }
 
-/** Text for the key in the active language, placeholders replaced. Falls back to the default language, then the key. */
+/** Text for the key in the active language, placeholders replaced. Falls back to English, then the key. */
 export function t(key, values = {}) {
-  let entry = search(CATALOGS[active], key);
-  if (entry === undefined) entry = search(CATALOGS[DEFAULT], key);
+  let entry = search(catalogs[active], key);
+  if (entry === undefined) entry = search(catalogs[DEFAULT], key);
   if (entry === undefined) return key;
   if (typeof entry === 'object') entry = entry[rules.select(Number(values.n))] ?? entry.other;
   const all = { ...globals, ...values };

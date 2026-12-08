@@ -11,7 +11,11 @@ import { inboxHints, origin } from '../../app/static/js/inboxmodel.js';
 import { description, name as contrastName } from '../../app/static/js/contrastmodel.js';
 import { largeView, disturbanceText } from '../../app/static/js/scanmodel.js';
 import { tally, hint as sortHint, confirmation } from '../../app/static/js/sortmodel.js';
-import { CATALOGS, LANGUAGES, DEFAULT, detect, locale, setLanguage, language, t } from '../../app/static/js/i18n.js';
+import { FOLDERS } from './locales.mjs';
+import { DEFAULT, detect, languages, locale, setLanguage, language, t } from '../../app/static/js/i18n.js';
+
+const CATALOGS = Object.fromEntries(Object.entries(FOLDERS).map(([code, f]) => [code, f.ui]));
+const LANGUAGES = Object.keys(CATALOGS);
 
 const JS = new URL('../../app/static/js/', import.meta.url).pathname;
 
@@ -42,18 +46,31 @@ test('every catalogue has the same keys, placeholders and plural forms', () => {
   const base = sheets(CATALOGS[DEFAULT]);
   for (const code of LANGUAGES) {
     const others = sheets(CATALOGS[code]);
+    // The plural forms a language needs come from its locale (Polish needs few and many, Japanese only other)
+    const needed = new Intl.PluralRules(FOLDERS[code].meta.locale).resolvedOptions().pluralCategories;
     assert.deepEqual(Object.keys(others).sort(), Object.keys(base).sort(), code);
     for (const [key, value] of Object.entries(base)) {
       const foreign = others[key];
       assert.equal(typeof foreign, typeof value, `${code}: ${key}`);
-      if (typeof value === 'object') assert.ok('one' in foreign && 'other' in foreign, `${code}: ${key} braucht one und other`);
+      if (typeof value === 'object') {
+        for (const form of needed) assert.ok(form in foreign, `${code}: ${key} needs the form ${form}`);
+      }
       const wanted = new Set(forms(value).flatMap((f) => [...placeholders(f)]));
       const is = new Set(forms(foreign).flatMap((f) => [...placeholders(f)]));
       // {n} may be missing in the singular ("1 page")
       wanted.delete('n');
       is.delete('n');
-      assert.deepEqual(is, wanted, `${code}: Platzhalter von ${key}`);
+      assert.deepEqual(is, wanted, `${code}: placeholders of ${key}`);
     }
+  }
+});
+
+test('every language folder has a name and a locale Intl knows', () => {
+  assert.ok(LANGUAGES.includes(DEFAULT));
+  assert.deepEqual(languages(), LANGUAGES);
+  for (const [code, { meta }] of Object.entries(FOLDERS)) {
+    assert.ok(meta.name, code);
+    assert.equal(Intl.getCanonicalLocales(meta.locale)[0].slice(0, 2).toLowerCase(), code);
   }
 });
 
@@ -95,6 +112,7 @@ test('language at start: remembered, else browser, else the default', () => {
   assert.equal(detect('fr', ['fr-FR']), 'en');
   assert.equal(detect(null, []), 'en');
   assert.equal(detect(undefined, undefined), 'en');
+  assert.equal(detect(null, ['fr-FR'], ['de', 'en', 'fr']), 'fr'); // a language that is only a folder
   assert.equal(language(), 'en'); // without a browser
 });
 
@@ -155,6 +173,27 @@ test('texts of the models in English', () => {
     const question = divideQuestion(3, { staying: 2, moving: 1, name: 'Ordner (Teil 2)' }, true);
     assert.equal(question.text, '2 pages before it stay in this batch. 1 page from page 3 becomes the new batch “Ordner (Teil 2)”. It will then appear in the batch overview, ready for review.');
   } finally {
+    setLanguage('de', { rememberChoice: false });
+  }
+});
+
+test('a language with gaps shows the English text, loadLanguage fetches it and English once', async () => {
+  const { addCatalog, loadLanguage, setLanguages, languageList } = await import('../../app/static/js/i18n.js');
+  const before = languageList();
+  const fetched = [];
+  setLanguages([...before, { code: 'xx', name: 'Test', locale: 'en-GB' }]);
+  try {
+    await loadLanguage('xx', async (code) => {
+      fetched.push(code);
+      return { header: { batches: 'Xbatches' } };
+    });
+    assert.deepEqual(fetched, ['xx']); // English is there already
+    setLanguage('xx', { rememberChoice: false });
+    assert.equal(t('header.batches'), 'Xbatches');
+    assert.equal(t('header.settings'), 'Settings');
+  } finally {
+    setLanguages(before);
+    addCatalog('xx', undefined);
     setLanguage('de', { rememberChoice: false });
   }
 });

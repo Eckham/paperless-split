@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import {
   tally, progressText, hint, isApplied, isRange, stepTitle, pageRemark, sortingNow, overviewText,
 } from '../../app/static/js/sortmodel.js';
+import './locales.mjs';
 import { setLanguage } from '../../app/static/js/i18n.js';
 
 // The assertions below check the German texts

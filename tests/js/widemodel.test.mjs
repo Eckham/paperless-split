@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import './locales.mjs';
 import * as wide from '../../app/static/js/widemodel.js';
 import { setLanguage } from '../../app/static/js/i18n.js';
 

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
+import './locales.mjs';
 import { MIN, clipShape, isWhole, local, frameStyle, drag, toSave } from '../../app/static/js/cropmodel.js';
 import { setLanguage } from '../../app/static/js/i18n.js';
 

@@ -1,0 +1,9 @@
+{
+  "name": "Deutsch",
+  "locale": "de-DE",
+  "language_names": {
+    "de": "Deutsch",
+    "en": "Englisch"
+  },
+  "title_examples": "„Rechnung Stadtwerke Musterstadt 03/2019“, „Kontoauszug Musterbank 4/2019“"
+}

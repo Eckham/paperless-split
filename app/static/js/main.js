@@ -11,7 +11,7 @@ import { showBatchList } from './views/batches.js';
 import { showImport } from './views/import.js';
 import { showProcessing } from './views/processing.js';
 import { h, hint, clear, backLink } from './dom.js';
-import { setGlobals, setLanguage, language, t } from './i18n.js';
+import { languageList, loadLanguage, setGlobals, setLanguage, setLanguages, language, t } from './i18n.js';
 
 const content = document.getElementById('content');
 let run = 0;
@@ -94,15 +94,39 @@ function showLanguage() {
 
 // A switch redraws the current view. What was not saved there yet is kept, because every change is with
 // the server immediately; open inputs (name field, file selection) are lost.
-for (const button of document.querySelectorAll('.langswitch button')) {
-  button.addEventListener('click', () => {
-    if (button.dataset.lang === language()) return;
-    setLanguage(button.dataset.lang);
-    showLanguage();
-    route();
-  });
+async function switchLanguage(code) {
+  if (code === language()) return;
+  await loadLanguage(code);
+  setLanguage(code);
+  showLanguage();
+  route();
 }
 
-showLanguage();
-window.addEventListener('hashchange', route);
-route();
+/** The switch in the header: one button per language the server knows (locales/), none if there is only one. */
+function buildSwitch() {
+  const group = document.querySelector('.langswitch');
+  const list = languageList();
+  group.hidden = list.length < 2;
+  clear(group).append(
+    ...list.map((l) => h('button', {
+      type: 'button', lang: l.code, title: l.name, 'aria-pressed': 'false', 'data-lang': l.code,
+      onclick: () => switchLanguage(l.code),
+    }, l.code.toUpperCase())),
+  );
+}
+
+// Start: the languages come with the settings; without the server the interface stays English
+async function start() {
+  try {
+    setLanguages((await loadConfig()).languages);
+  } catch {
+    setLanguages(null);
+  }
+  await loadLanguage(language());
+  buildSwitch();
+  showLanguage();
+  window.addEventListener('hashchange', route);
+  route();
+}
+
+start();

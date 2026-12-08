@@ -1,9 +1,10 @@
-"""Multilingual support: messages (app/messages.py), request texts (app/ai/ai_texts.py), prompts per language, API."""
+"""Multilingual support: language folders (locales/), messages, request texts, prompts per language, API."""
 
 from __future__ import annotations
 
 import json
 import re
+import shutil
 import string
 from dataclasses import replace
 from pathlib import Path
@@ -11,7 +12,8 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from app.ai.ai_texts import AI_TEXTS, ai_text
+from app import locales
+from app.ai.ai_texts import ai_text
 from app.ai.sorter import PageProfile, describe
 from app.config import Settings
 from app.main import create_app
@@ -21,7 +23,8 @@ from app.store import Store
 from tests.test_api import HEADERS, FakeWorker, upload_pdf
 
 APP = Path(__file__).resolve().parent.parent / "app"
-PROMPTS = Path(__file__).resolve().parent.parent / "prompts"
+PROMPTS = locales.ROOT
+FOLDERS = locales.LANGUAGES
 
 
 def placeholders(template: str) -> set[str]:
@@ -31,12 +34,21 @@ def placeholders(template: str) -> set[str]:
 # --- Catalogues -------------------------------------------------------------
 
 
-@pytest.mark.parametrize("code", sorted(TEXTS))
-def test_every_message_has_every_language_with_the_same_placeholders(code: str) -> None:
-    entry = TEXTS[code]
-    assert set(entry) == set(LANGUAGES)
-    assert all(entry[s].strip() for s in LANGUAGES)
-    assert len({frozenset(placeholders(entry[s])) for s in LANGUAGES}) == 1
+def test_every_language_folder_is_a_language() -> None:
+    assert set(LANGUAGES) == set(FOLDERS) >= {"de", "en"}
+    for code, folder in FOLDERS.items():
+        assert folder.name and folder.locale.lower().startswith(code), code
+        assert folder.title_examples, code
+
+
+@pytest.mark.parametrize("language", sorted(FOLDERS))
+def test_every_language_has_every_message_with_the_same_placeholders(language: str) -> None:
+    reference = FOLDERS[locales.REFERENCE].server
+    texts = FOLDERS[language].server
+    assert set(texts) == set(reference)
+    for code, template in reference.items():
+        assert texts[code].strip(), code
+        assert placeholders(texts[code]) == placeholders(template), code
 
 
 def test_every_code_in_use_is_in_the_catalogue() -> None:
@@ -48,11 +60,44 @@ def test_every_code_in_use_is_in_the_catalogue() -> None:
 
 
 def test_ai_texts_have_the_same_keys_and_placeholders_in_every_language() -> None:
-    assert set(AI_TEXTS) == set(LANGUAGES)
-    for key in AI_TEXTS[DEFAULT]:
-        assert all(key in AI_TEXTS[s] for s in LANGUAGES)
-        assert len({frozenset(placeholders(AI_TEXTS[s][key])) for s in LANGUAGES}) == 1
+    reference = FOLDERS[locales.REFERENCE].ai
+    for folder in FOLDERS.values():
+        assert set(folder.ai) == set(reference), folder.code
+        for key, template in reference.items():
+            assert placeholders(folder.ai[key]) == placeholders(template), f"{folder.code}: {key}"
     assert ai_text("xx", "page", n=3) == "Seite 3"  # unknown language: default language
+
+
+def test_a_missing_entry_falls_back_to_english(monkeypatch) -> None:
+    monkeypatch.setitem(TEXTS, "page.missing", {"en": TEXTS["page.missing"]["en"]})
+    assert text("page.missing", "de") == "This page does not exist."
+    monkeypatch.delitem(FOLDERS["de"].ai, "page")
+    assert ai_text("de", "page", n=3) == "Page 3"
+
+
+def test_a_language_is_only_a_folder(tmp_path: Path) -> None:
+    for code in ("de", "en"):
+        shutil.copytree(PROMPTS / code, tmp_path / code)
+    shutil.copytree(PROMPTS / "en", tmp_path / "xx")
+    meta = json.loads((tmp_path / "xx" / "language.json").read_text(encoding="utf-8"))
+    (tmp_path / "xx" / "language.json").write_text(json.dumps({**meta, "name": "Test"}), encoding="utf-8")
+    (tmp_path / "notes").mkdir()  # not a language folder
+    found = locales.load(tmp_path)
+    assert list(found) == ["de", "en", "xx"]
+    assert found["xx"].name == "Test" and found["xx"].server == FOLDERS["en"].server
+    assert found["xx"].name_of("de") == "German"
+    # A language that does not list the name of another uses that language's own name
+    assert replace(FOLDERS["de"], language_names={}).name_of("en") == "English"
+
+
+def test_the_reference_language_must_exist(tmp_path: Path) -> None:
+    shutil.copytree(PROMPTS / "de", tmp_path / "de")
+    with pytest.raises(ValueError, match="reference"):
+        locales.load(tmp_path)
+    (tmp_path / "en").mkdir()
+    (tmp_path / "en" / "language.json").write_text('{"name": "English"}', encoding="utf-8")
+    with pytest.raises(ValueError, match="locale"):
+        locales.load(tmp_path)
 
 
 @pytest.mark.parametrize("language", LANGUAGES)
@@ -247,3 +292,15 @@ def test_message_stays_a_message_when_saved(client, tmp_path: Path) -> None:
     with store.edit(sid) as batch:
         batch.error = M("pdf.no_scans")
     assert isinstance(store.load(sid).error, Message)
+
+
+def test_interface_learns_the_languages_and_fetches_their_texts(client) -> None:
+    c, _ = client
+    languages = c.get("/api/config").json()["languages"]
+    assert {"code": "de", "name": "Deutsch", "locale": "de-DE"} in languages
+    assert [entry["code"] for entry in languages] == list(FOLDERS)
+    reply = c.get("/api/locales/de")
+    assert reply.status_code == 200 and reply.headers["cache-control"] == "no-cache"
+    assert reply.json()["header"]["batches"] == "Stapel"
+    assert c.get("/api/locales/zz").status_code == 404
+    assert c.get("/api/locales/..%2Fen").status_code == 404

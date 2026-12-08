@@ -1,0 +1,21 @@
+{
+  "page": "Page {n}",
+  "first_page": "Page 1 is the first page of the batch.",
+  "not_first_page": "Page {first} is not the first page of the batch; you cannot see the pages before it here.",
+  "judge": "Assess pages {first} to {last}. {direction}",
+  "page_profiles": "Create one profile for each of these pages: {numbers}.",
+  "arrange": "The batch has {count} pages with content. {hint}The profiles in the current order:\n\n{profiles}\n\nReturn the page numbers in reading order.",
+  "sheet_hint": "The batch comes from the document scanner, which reads both sides of a sheet in one pass. Two pages with the same sheet number are then the front and back of the same sheet of paper: they belong together and lie directly one after the other; the only open question is which of the two comes first. If a bundle was placed in the feeder the wrong way round, the whole bundle lies in reverse: the sheets come in reverse order, and for every sheet the back side comes first. So if, in a section, the back side comes first on the sheets where this is clear (page number, letterhead, flow of text), reverse the whole section, sheet by sheet and page by page, including the sheets whose back side reveals nothing on its own. If only a single sheet has its back side first, swap just its two pages. Sheets with only one page have a blank back side. If the content does not fit together at all across several sheets, the batch was scanned single-sided: then the sheet numbers mean nothing.",
+  "profile_page": "Page {n}",
+  "profile_sheet": " (sheet {sheet})",
+  "role": "Role",
+  "sender": "Sender",
+  "document_type": "Type",
+  "date": "Date",
+  "identifiers": "Reference",
+  "page_label": "Page number",
+  "starts": "begins with “{text}”",
+  "starts_mid": "begins mid-text with “{text}”",
+  "ends": "ends with “{text}”",
+  "ends_mid": "ends mid-text with “{text}”"
+}
