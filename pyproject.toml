@@ -22,7 +22,7 @@ convention = "google"
 
 [tool.ruff.lint.per-file-ignores]
 # FastAPI parameters with File()/Form() as default values are customary there
-"app/main.py" = ["B008"]
+"app/api/*.py" = ["B008"]
 # Test names describe what they check
 "tests/**" = ["D"]
 

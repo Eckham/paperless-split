@@ -164,7 +164,8 @@ result and imports the documents into paperless-ngx. Purpose and usage: [README.
 - **Size limit:** `MAX_UPLOAD_MB` applies to every writing API call, up front with `Content-Length`, while
   reading the body without it (`main.SizeLimit`).
 - **Order of routes:** `/api/batches/{id}/pages/{page}/content` must come before the general image route
-  `/pages/{page}/{kind}`.
+  `/pages/{page}/{kind}` (both in `app/api/batches.py`), and the catch-all route for unknown API paths in
+  `app/main.py` after all routers.
 - **Paperless profile** (`/api/profile/`) names no user; the version is in the header `X-Version`.
 - **Interface, redrawing:** the batch overview is rebuilt every 4 s and stands still while a name field is open.
   The left column of the scan view is only rebuilt when its state changes. The lightbox (`lightbox.js`) is a

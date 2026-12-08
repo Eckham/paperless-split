@@ -33,7 +33,8 @@ on the interface.
 
 | Path | Content |
 |---|---|
-| `app/main.py` | FastAPI: REST API under `/api`, static interface |
+| `app/main.py` | FastAPI app: middleware, error handling, wiring of the routers, static interface |
+| `app/api/` | REST API under `/api`, one router per area (`batches`, `scan`, `review`, `importing`, `system`); `context.py` hands settings, store and worker to the routes |
 | `app/config.py` | settings from environment variables |
 | `app/models.py` | data model (batch, page, document) and the rules of splitting |
 | `app/store.py` | storage: `state.json`, `merged.pdf` and images per batch |
