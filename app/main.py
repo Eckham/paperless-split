@@ -545,7 +545,11 @@ def create_app(settings: Settings | None = None, worker: jobs.Worker | None = No
 
     @app.put("/api/batches/{batch_id}/review")
     def save_review(batch_id: str, payload: ReviewInput) -> dict[str, Any]:
-        """Saves the user's review: split points, rotation, deletion marks, titles, crops and deskewing."""
+        """Saves the user's review as the page list the interface keeps.
+
+        Covers split points, rotation, deletion marks, titles, crops, deskewing, contrast and the
+        AI-confirmed flag.
+        """
         with store.edit(batch_id) as batch:
             if batch.status != BatchStatus.REVIEW:
                 raise HTTPException(409, M("review.not_in_review"))
