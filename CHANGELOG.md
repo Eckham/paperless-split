@@ -5,6 +5,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+- Every language is now one folder, `locales/<code>/`, with interface texts, server messages, AI request texts and
+  prompts. A new language needs no code change: copy `locales/en/`, translate, done. The language switch in the
+  header shows whatever languages the server has. A text missing in a language shows the English one
+- Changed: the built-in prompts moved from `prompts/<language>/` to `locales/<language>/`. Whoever sets
+  `PROMPT_DIR` is not affected (same layout below it). `GET /api/config` names the languages (`languages`), new
+  route `GET /api/locales/{code}` for the interface texts
 - `tools/compare_split.py` and `tools/compare_sort.py` keep the prices from `PRICE_*_USD_PER_MTOK` as long as
   the setting names the configured model; before, they refused every model without a built-in price. The JSON
   output of `compare_split.py` names the deviation `deviation`

@@ -36,7 +36,7 @@ template. After a change run `docker compose up -d`.
 | `SPLIT_OVERLAP` | `2` | pages two consecutive requests share |
 | `SPLIT_IMAGE_PX` | `1000` | long edge of the page images sent to the model |
 | `SPLIT_MAX_COST_USD` | `2.00` | cost limit per batch. The analysis stops there; the batch can still be split by hand |
-| `PROMPT_DIR` | built in | folder with the prompts per language, for trying your own |
+| `PROMPT_DIR` | built in (`/srv/locales`) | folder with the prompts per language (`<folder>/<language>/split_prompt.md` …), for trying your own |
 
 Before switching the provider, the model or the effort, `tools/compare_split.py` and `tools/compare_sort.py`
 measure settings against batches whose split you have already confirmed. They change nothing but cost API credit;

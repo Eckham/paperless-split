@@ -45,10 +45,9 @@ on the interface.
 | `app/ai/` | AI split and AI sort (`splitter`, `sorter`, request texts in `ai_texts`): windows, checks, ordering; no knowledge of the provider |
 | `app/llm/` | AI providers behind one interface (`base.py`): Anthropic, OpenAI-compatible, Ollama |
 | `app/paperless.py` | Paperless API |
-| `app/messages.py`, `app/ai/ai_texts.py` | server messages and request texts in every language |
-| `prompts/<language>/` | system prompts |
+| `app/locales.py`, `app/messages.py`, `app/ai/ai_texts.py` | language folders read at start; server messages and request texts |
+| `locales/<language>/` | everything one language needs: interface texts, server messages, AI request texts, prompts ([locales/README.md](locales/README.md)) |
 | `app/static/` | interface: HTML, CSS, JavaScript modules without a build step |
-| `app/static/js/locales/` | interface texts per language |
 | `tests/`, `tests/js/` | pytest and `node --test` |
 | `tools/` | test script and measurement tools for the AI part |
 
@@ -59,9 +58,9 @@ coding assistants but reads just as well for humans.
 
 - **Never re-encode pages.** PDFs are only reordered, rotated and cut with pikepdf; scanned JPEGs are embedded
   unchanged. Rendering is for previews and the AI only.
-- **No visible text in the code.** Interface texts go through `t()` with entries in **every** catalogue under
-  `app/static/js/locales/`. Server messages are `M("code", …)` with an entry per language in `app/messages.py`.
-  The tests check that the catalogues match.
+- **No visible text in the code.** Interface texts go through `t()` with an entry in `ui.json` of **every**
+  folder under `locales/`. Server messages are `M("code", …)` with an entry in every `server.json`. The tests
+  check that the catalogues match.
 - **Rules that exist twice stay in sync.** The review model lives in `app/models.py` and
   `app/static/js/reviewmodel.js`, the contrast calculation in `app/imaging/contrast.py` and `contrastmodel.js`, the crop
   validation in `models.validate_crop` and `cropmodel.js`. Change both, and both test suites.
@@ -77,10 +76,11 @@ coding assistants but reads just as well for humans.
 
 ## Adding a language
 
-1. `app/static/js/locales/<code>.js` with the same keys as `en.js`, and register it in `i18n.js`.
-2. A text per message in `app/messages.py` and per key in `app/ai/ai_texts.py`; add the code to `LANGUAGES`.
-3. `prompts/<code>/` with the three prompts. Keep field names and values of the answers unchanged.
-4. Measure the prompts on real batches with the comparison tools.
+A language is a folder; no code changes. Details in [locales/README.md](locales/README.md).
+
+1. Copy `locales/en/` to `locales/<code>/` (two-letter code) and translate every file in it.
+2. Run `tools/test.sh`: it checks keys, placeholders and plural forms against English.
+3. Measure the prompts on real batches with the comparison tools (`--language <code>`).
 
 ## Style
 

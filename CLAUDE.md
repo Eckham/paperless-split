@@ -8,10 +8,10 @@ result and imports the documents into paperless-ngx. Purpose and usage: [README.
 
 - **Before every commit:** `tools/test.sh` (ruff, pytest, node --test; everything runs in containers).
 - **Language:** code, comments and documentation are English. Public names get a Google-style docstring (ruff `D`).
-  The interface is bilingual (German, English): no visible text is hard-coded. Interface texts only via `t()` from
-  `app/static/js/i18n.js` with entries in **both** catalogues `locales/de.js` and `locales/en.js`; server messages
-  only as `M("code", …)` with an entry in `app/messages.py` (both languages). Prompts per language in
-  `prompts/<language>/`, request texts in `app/ai/ai_texts.py`. The tests check that all catalogues match.
+  The interface is multilingual (German, English): no visible text is hard-coded. Everything a language needs is
+  in its folder `locales/<code>/`: interface texts (`ui.json`, used via `t()` from `app/static/js/i18n.js`),
+  server messages (`server.json`, used as `M("code", …)`), AI request texts (`ai.json`) and the prompts (`*.md`).
+  A new text goes into **every** folder. The tests check that all catalogues match English.
 - **Never re-encode pages:** PDFs are only reordered, rotated and divided with pikepdf, scanned JPEGs are embedded
   unchanged. Rendering is for previews and the AI only. Deskewing only rotates the display of the page (rotation
   matrix around the page content), contrast enhancement only sets a `/Decode` array on the image object.
@@ -85,9 +85,11 @@ result and imports the documents into paperless-ngx. Purpose and usage: [README.
   `merged.pdf` as a hard link and the images of its pages (`Store.branch_off`). There is no merging back.
 - **Import:** `jobs.import_batch` creates `documents/NNN.pdf`, uploads, polls the Paperless task and attaches the
   note. Creating, uploading and polling run without the batch lock; the result is recorded briefly under the lock.
-- **Languages:** the interface picks its language (`i18n.js`: remembered in `localStorage`, else
-  `navigator.languages`, else English) and sends it with every request in the header `X-Language`. The middleware
-  puts it into the context variable `messages.current_language`; the response class `LocalizedResponse` and the
+- **Languages:** `app/locales.py` finds the language folders at start (English is the reference and must be
+  complete; a missing entry elsewhere falls back to it). The interface knows no language by name: it gets the list
+  from `/api/config` (`languages`), picks one (`i18n.js`: remembered in `localStorage`, else
+  `navigator.languages`, else English), fetches its `ui.json` from `/api/locales/{code}` before drawing, and sends
+  it with every request in the header `X-Language`. The middleware puts it into the context variable `messages.current_language`; the response class `LocalizedResponse` and the
   handler for `HTTPException` replace every message (`{"code", "values"}`) with its text. So `state.json` holds
   codes instead of texts. `DEFAULT_LANGUAGE` is the language of the instance: logs, requests without the header,
   batches from the inbox folder, and everything that goes to Paperless (titles, note). `batch.language` is the
