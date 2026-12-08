@@ -169,7 +169,9 @@ def scan_side(store: Store, settings: Settings, scanner: ScannerClient, batch_id
 
 def _scan_end(scanner: ScannerClient, job: str, new: int, flatbed: bool = False) -> tuple[str, Text]:
     """Why the scanner delivers no further page: feeder empty (the normal case) or a problem.
-    The flatbed delivers exactly one page; the feeder does not matter there."""
+
+    The flatbed delivers exactly one page; the feeder does not matter there.
+    """
     if flatbed:
         return ("", "") if new else (OUTCOME_ERROR, M("scan.flatbed_empty"))
     try:
@@ -201,8 +203,10 @@ def _save_scan_page(data: bytes, full: Path, thumb: Path) -> None:
 
 
 def discard_scan(store: Store, batch_id: str, what: str) -> None:
-    """Discards from the last bundle the back sides ("back"), the last page ("page", flatbed only) or
-    everything ("bundle"). Crops of the discarded pages go with them."""
+    """Discards the back sides ("back"), the last page ("page", flatbed only) or everything ("bundle").
+
+    Applies to the last bundle. Crops of the discarded pages go with them.
+    """
     with store.edit(batch_id) as batch:
         scan = batch.scan
         if batch.status != BatchStatus.SCAN or scan is None:
@@ -235,7 +239,7 @@ def discard_scan(store: Store, batch_id: str, what: str) -> None:
 
 
 def scan_order[T](front: list[T], back: list[T], back_reversed: bool) -> list[T]:
-    """Reading order of a bundle scanned on both sides: F1, B1, F2, B2 …
+    """Reading order of a bundle scanned on both sides: F1, B1, F2, B2, and so on.
 
     back_reversed=True is the normal case: the bundle was turned over as a whole, the back side of the last
     sheet came out of the feeder first.
@@ -478,8 +482,11 @@ def analyze_batch(store: Store, settings: Settings, batch_id: str, asker_factory
 
 
 def _reset(batch: Batch, page_range: set[int] | None = None) -> None:
-    """Removes all split points and AI hints. Rotation, order and deletion marks stay, only separator
-    sheets detected by the AI are judged again. With `page_range` this only applies to its pages."""
+    """Removes all split points and AI hints.
+
+    Rotation, order and deletion marks stay, only separator sheets detected by the AI are judged again.
+    With `page_range` this only applies to its pages.
+    """
     for i, page in enumerate(batch.pages):
         if page_range and page.id not in page_range:
             continue
@@ -975,8 +982,10 @@ def _set_error(store: Store, batch_id: str, message: Text) -> None:
 
 
 class Worker:
-    """Accepts jobs and works them off in three background threads. A fourth watches the inbox
-    folder if one is configured."""
+    """Accepts jobs and works them off in three background threads.
+
+    A fourth thread watches the inbox folder if one is configured.
+    """
 
     CLEANUP_INTERVAL_S = 3600.0
     INBOX_INTERVAL_S = 5.0
@@ -1056,12 +1065,15 @@ class Worker:
             self._threads.append(thread)
 
     def stop(self) -> None:
+        """Asks the background threads to stop; they finish the step they are working on."""
         self._stop.set()
 
     def schedule_preparation(self, batch_id: str) -> None:
+        """Schedules preparing a new batch (merging the uploads, preview images, blank pages), then the AI split."""
         self._analysis.put(("preparation", batch_id))
 
     def schedule_analysis(self, batch_id: str) -> None:
+        """Schedules the AI split of a batch."""
         self._analysis.put(("analysis", batch_id))
 
     def schedule_sort(self, batch_id: str) -> None:
@@ -1069,6 +1081,7 @@ class Worker:
         self._analysis.put(("sort", batch_id))
 
     def schedule_import(self, batch_id: str) -> None:
+        """Schedules the import of a confirmed batch into Paperless."""
         self._importing.put(batch_id)
 
     def schedule_scan(self, batch_id: str) -> bool:

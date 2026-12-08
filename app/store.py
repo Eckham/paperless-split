@@ -35,6 +35,11 @@ class BatchBusy(Exception):
 
 
 class Store:
+    """Keeps batches on disk: one directory per batch with state.json, the PDFs and the page images.
+
+    Also keeps the monthly AI cost ledger (costs.json).
+    """
+
     def __init__(self, data_dir: Path) -> None:
         self.data_dir = data_dir
         self.batches_dir = data_dir / "batches"
@@ -69,12 +74,15 @@ class Store:
         return self.batches_dir / batch_id
 
     def merged(self, batch_id: str) -> Path:
+        """The merged PDF of a batch, the source of all pages and documents."""
         return self.path(batch_id) / "merged.pdf"
 
     def input_dir(self, batch_id: str) -> Path:
+        """Uploaded files of a batch until they are merged."""
         return self.path(batch_id) / "input"
 
     def image(self, batch_id: str, page: int, kind: str) -> Path:
+        """Preview image of a page; `kind` is one of IMAGE_KINDS."""
         # *_raw: the page without deskewing, only present for pages scanned at an angle
         if kind not in IMAGE_KINDS:
             raise ValueError(kind)
@@ -85,17 +93,20 @@ class Store:
         return self.path(batch_id) / "scan"
 
     def scan_side_dir(self, batch_id: str, bundle: int, side: str) -> Path:
+        """Directory with the scanned pages of one side of a bundle."""
         if side not in ("front", "back") or not 1 <= bundle <= 999:
             raise ValueError((bundle, side))
         return self.scan_dir(batch_id) / f"b{bundle:03d}-{side}"
 
     def scan_image(self, batch_id: str, bundle: int, side: str, page: int, kind: str = "full") -> Path:
+        """A scanned page as JPEG, in full size or as thumbnail (`kind` "full" or "thumb")."""
         if kind not in ("full", "thumb") or not 1 <= page <= 9999:
             raise ValueError((page, kind))
         extension = ".jpg" if kind == "full" else ".t.jpg"
         return self.scan_side_dir(batch_id, bundle, side) / f"{page:04d}{extension}"
 
     def document(self, batch_id: str, no: int) -> Path:
+        """PDF of document number `no` of a batch, as it goes to Paperless."""
         return self.path(batch_id) / "documents" / f"{no:03d}.pdf"
 
     # --- State -------------------------------------------------------------
@@ -106,9 +117,11 @@ class Store:
 
     @staticmethod
     def new_id() -> str:
+        """A new random batch ID, 12 hex characters."""
         return uuid.uuid4().hex[:12]
 
     def create(self, name: str, mode: str, back_reversed: bool, language: str = DEFAULT) -> Batch:
+        """Creates an empty batch and saves it."""
         batch = Batch(
             id=self.new_id(),
             name=name,
@@ -178,6 +191,11 @@ class Store:
                 self.image(batch_id, page, kind).unlink(missing_ok=True)
 
     def load(self, batch_id: str) -> Batch:
+        """Reads the state of a batch.
+
+        Raises:
+            BatchMissing: The batch does not exist (any more).
+        """
         file = self.path(batch_id) / "state.json"
         try:
             return Batch.model_validate_json(file.read_text(encoding="utf-8"))
@@ -203,6 +221,7 @@ class Store:
             self.save(batch)
 
     def all(self) -> list[Batch]:
+        """All readable batches, newest first; directories without a readable state.json are skipped."""
         batch: list[Batch] = []
         for directory in self.batches_dir.iterdir():
             try:
@@ -212,8 +231,11 @@ class Store:
         return sorted(batch, key=lambda s: s.created, reverse=True)
 
     def delete(self, batch_id: str) -> None:
-        """Deletes a batch. Not while documents are on their way to Paperless: they would arrive there anyway, only
-        without the source note and without a trace here. Failed documents do not hold the batch."""
+        """Deletes a batch.
+
+        Not while documents are on their way to Paperless: they would arrive there anyway, only without the
+        source note and without a trace here. Failed documents do not hold the batch.
+        """
         with self._lock(batch_id):
             directory = self.path(batch_id)
             if not directory.is_dir():
@@ -231,6 +253,7 @@ class Store:
             shutil.rmtree(directory)
 
     def used_bytes(self) -> int:
+        """Disk space used by all batches, counting hard-linked files once."""
         total = 0
         numbered: set[tuple[int, int]] = set()  # divided batches link the same file: count it only once
         for root, _, files in os.walk(self.batches_dir):
@@ -257,6 +280,7 @@ class Store:
             write_atomic(self.costs_file, json.dumps(ledger, indent=1))
 
     def costs(self) -> dict[str, dict[str, float]]:
+        """The cost ledger: per month (YYYY-MM) the USD, the number of analyses and pages."""
         try:
             return json.loads(self.costs_file.read_text(encoding="utf-8"))
         except (FileNotFoundError, ValueError):
@@ -272,6 +296,7 @@ def _link(source: Path, dest: Path) -> None:
 
 
 def write_atomic(dest: Path, content: str) -> None:
+    """Writes a text file so that readers see either the old or the new content, never a part."""
     temp = dest.with_suffix(dest.suffix + ".tmp")
     with open(temp, "w", encoding="utf-8") as f:
         f.write(content)

@@ -7,11 +7,11 @@ result and imports the documents into paperless-ngx. Purpose and usage: [README.
 ## Rules
 
 - **Before every commit:** `tools/test.sh` (ruff, pytest, node --test; everything runs in containers).
-- **Language:** code, comments and documentation are English. The interface is bilingual (German, English): no
-  visible text is hard-coded. Interface texts only via `t()` from `app/static/js/i18n.js` with entries in **both**
-  catalogues `locales/de.js` and `locales/en.js`; server messages only as `M("code", …)` with an entry in
-  `app/messages.py` (both languages). Prompts per language in `prompts/<language>/`, request texts in
-  `app/ai_texts.py`. The tests check that all catalogues match.
+- **Language:** code, comments and documentation are English. Public names get a Google-style docstring (ruff `D`).
+  The interface is bilingual (German, English): no visible text is hard-coded. Interface texts only via `t()` from
+  `app/static/js/i18n.js` with entries in **both** catalogues `locales/de.js` and `locales/en.js`; server messages
+  only as `M("code", …)` with an entry in `app/messages.py` (both languages). Prompts per language in
+  `prompts/<language>/`, request texts in `app/ai_texts.py`. The tests check that all catalogues match.
 - **Never re-encode pages:** PDFs are only reordered, rotated and divided with pikepdf, scanned JPEGs are embedded
   unchanged. Rendering is for previews and the AI only. Deskewing only rotates the display of the page (rotation
   matrix around the page content), contrast enhancement only sets a `/Decode` array on the image object.

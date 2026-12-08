@@ -17,6 +17,8 @@ class PaperlessError(Exception):
 
 @dataclass(frozen=True)
 class TaskState:
+    """State of the processing task Paperless started for an uploaded document."""
+
     complete: bool
     success: bool = False
     document_id: int | None = None
@@ -24,15 +26,19 @@ class TaskState:
 
     @property
     def duplicate(self) -> bool:
+        """Paperless rejected the document because it already has the same file."""
         return not self.success and isinstance(self.message, str) and "duplicate" in self.message.lower()
 
     @property
     def duplicate_of(self) -> int | None:
+        """ID of the existing document for a duplicate, if Paperless names it."""
         hit = re.search(r"#(\d+)", self.message)
         return int(hit.group(1)) if self.duplicate and hit else None
 
 
 class PaperlessClient:
+    """Client for the REST API of Paperless-ngx, authenticated with an API token."""
+
     def __init__(self, base_url: str, token: str, transport: httpx.BaseTransport | None = None) -> None:
         self._http = httpx.Client(
             base_url=base_url,
@@ -42,6 +48,7 @@ class PaperlessClient:
         )
 
     def close(self) -> None:
+        """Closes the HTTP connections."""
         self._http.close()
 
     def _request(self, method: str, path: str, **kwargs) -> httpx.Response:
@@ -63,8 +70,11 @@ class PaperlessClient:
 
     @staticmethod
     def _json(reply: httpx.Response):
-        """Content of a response as JSON. If, say, a proxy delivers an HTML page instead of Paperless, that is a
-        PaperlessError and not an unexpected crash of the import."""
+        """Content of a response as JSON.
+
+        If, say, a proxy delivers an HTML page instead of Paperless, that is a PaperlessError and not an
+        unexpected crash of the import.
+        """
         try:
             return reply.json()
         except ValueError as error:
@@ -127,4 +137,5 @@ class PaperlessClient:
         return TaskState(complete=False)
 
     def note(self, document_id: int, text: str) -> None:
+        """Attaches a note to a document (used for the source of a document)."""
         self._request("POST", f"/api/documents/{document_id}/notes/", json={"note": text})

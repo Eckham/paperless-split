@@ -27,6 +27,7 @@ def dark_share(image: Image.Image) -> float:
 
 
 def is_blank(ratio: float, threshold: float) -> bool:
+    """Tells whether a page with this share of dark pixels counts as blank."""
     return ratio < threshold
 
 

@@ -34,8 +34,10 @@ NAME_MAX = 120  # length of a batch name
 
 
 def part_name(name: str, taken: Collection[str]) -> str:
-    """Name for a divided-off batch: the previous one with the suffix "(Part n)" in the language of the instance,
-    n from 2 and not taken yet."""
+    """Name for a divided-off batch.
+
+    The previous name with the suffix "(Part n)" in the language of the instance, n from 2 and not taken yet.
+    """
     base_name = re.sub(r" \((Teil|Part) \d+\)$", "", name.strip())
     word = str(M("batch.part"))
     number = 2
@@ -64,6 +66,8 @@ def validate_crop(values: list[float] | None) -> Crop | None:
 
 
 class BatchStatus(StrEnum):
+    """Where a batch stands, from scanning to the import into Paperless."""
+
     SCAN = "scan"  # being read at the scanner (only batches with source = "scanner")
     PREPARING = "preparing"  # merging, preview images, blank pages
     ANALYZING = "analyzing"  # AI suggests split points
@@ -74,6 +78,8 @@ class BatchStatus(StrEnum):
 
 
 class DocStatus(StrEnum):
+    """Where a single document stands during the import."""
+
     WAITING = "waiting"
     RUNNING = "running"
     IMPORTED = "imported"
@@ -146,12 +152,16 @@ class Document(BaseModel):
 
 
 class Progress(BaseModel):
+    """Progress of a background step, for the progress bar in the interface."""
+
     step: str = ""
     done: int = 0
     total: int = 0
 
 
 class AiState(BaseModel):
+    """Model, token usage, cost and error of the AI work on a batch."""
+
     provider: str = ""  # value of AI_PROVIDER at the time; empty in batches from before there was a choice
     model: str = ""
     input_tokens: int = 0
@@ -208,6 +218,7 @@ class Bundle(BaseModel):
     flatbed: bool = False
 
     def is_complete(self, mode: str) -> bool:
+        """Tells whether the bundle has all its sides for the scan `mode` ("single" or "two_pass")."""
         return self.front > 0 and (mode == "single" or self.flatbed or self.back == self.front)
 
 
@@ -234,10 +245,13 @@ class ScanState(BaseModel):
     crops: dict[str, Crop] = Field(default_factory=dict)
 
     def pages(self) -> int:
+        """Number of pages scanned so far, over all bundles."""
         return sum(b.front + b.back for b in self.bundles)
 
 
 class Batch(BaseModel):
+    """A batch of scanned pages on its way to Paperless; stored as state.json (see docs/state-format.md)."""
+
     # Version of the stored layout (state.json); increases when older files have to be converted
     schema_version: int = 1
     id: str
@@ -291,6 +305,8 @@ class PageInput(BaseModel):
 
 
 class ReviewInput(BaseModel):
+    """API: the user's review of all pages of a batch."""
+
     pages: list[PageInput]
 
 
@@ -308,14 +324,20 @@ class DivideInput(BaseModel):
 
 
 class ImportInput(BaseModel):
+    """API: start the import, with how tags are assigned in Paperless."""
+
     tag_mode: TagMode
 
 
 class NameInput(BaseModel):
+    """API: rename a batch."""
+
     name: str = Field(max_length=NAME_MAX)
 
 
 class ScanCreateInput(BaseModel):
+    """API: create a batch that is filled at the scanner."""
+
     name: str = Field(max_length=NAME_MAX)
     mode: Literal["two_pass", "single"]
     back_reversed: bool = True
@@ -324,15 +346,21 @@ class ScanCreateInput(BaseModel):
 
 
 class ScanStartInput(BaseModel):
+    """API: start a scan pass for one side, from the feeder or the flatbed."""
+
     side: Side
     source: ScanSource = "feeder"
 
 
 class ScanDiscardInput(BaseModel):
+    """API: discard back sides, the last page or the last bundle (see jobs.discard_scan)."""
+
     what: Literal["back", "bundle", "page"]
 
 
 class CropInput(BaseModel):
+    """API: crop of a scanned page, or None to remove the crop."""
+
     crop: Crop | None = None
 
     @field_validator("crop")
@@ -415,6 +443,7 @@ def group_pages(pages: list[Page]) -> list[list[Page]]:
 
 
 def is_uncertain(page: Page) -> bool:
+    """Tells whether the AI was unsure about the split before this page and the user has not confirmed it yet."""
     return page.ai is not None and page.ai.confidence != "high" and not page.ai.ok
 
 

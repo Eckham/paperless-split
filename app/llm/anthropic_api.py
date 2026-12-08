@@ -42,6 +42,8 @@ def content(parts: list[Part]) -> list[dict]:
 
 
 class AnthropicProvider:
+    """Provider for the Anthropic API (Claude models)."""
+
     name = "anthropic"
     effort_levels = ("low", "medium", "high", "xhigh", "max")
     host = ""
@@ -55,6 +57,7 @@ class AnthropicProvider:
 
     @property
     def label(self) -> Message:
+        """Name of the service inside a message."""
         return M("ai.provider.anthropic")
 
     def ask[T: BaseModel](
@@ -69,6 +72,7 @@ class AnthropicProvider:
         timeout: float | None = None,
         hint: Message = HINT_SPLIT,
     ) -> tuple[T, Usage]:
+        """One request with a structured answer, see Provider.ask."""
         client = self._client.with_options(timeout=timeout) if timeout else self._client
         options: dict = {}
         if effort:
@@ -110,6 +114,7 @@ class AnthropicProvider:
         return reply.parsed_output, usage
 
     def check(self) -> None:
+        """Checks that the API key works and the model exists, see Provider.check."""
         try:
             self._client.with_options(timeout=CHECK_TIMEOUT_S, max_retries=0).models.retrieve(self.model)
         except anthropic.APIError as error:

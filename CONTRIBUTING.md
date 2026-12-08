@@ -66,6 +66,9 @@ coding assistants but reads just as well for humans.
   validation in `models.validate_crop` and `cropmodel.js`. Change both, and both test suites.
 - **Texts never go through `innerHTML`.** Batch names and AI texts are foreign input; use `h()` from `dom.js`.
 - **No secrets** in code, logs or the repository.
+- **Docstrings in Google style** for every public module, class, function and method (ruff rules `D`, checked
+  in CI; tests are exempt). Write what a reader cannot see in the signature: purpose, why, units, side effects.
+  Add `Args:`, `Returns:` and `Raises:` sections where they help, not by rote.
 - Changes to prompts or to the fields of the AI answers change what the model does. Measure before and after with
   `tools/compare_split.py` and `tools/compare_sort.py` and put the numbers into the pull request.
 - Keep `state.json` readable by older versions' data: new fields need defaults. A change that breaks old files

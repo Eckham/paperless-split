@@ -32,6 +32,8 @@ class PdfInputError(ValueError):
 
 
 class PageCountError(PdfInputError):
+    """Front and back sides of a bundle have different page counts."""
+
     def __init__(self, front: int, back: int) -> None:
         self.front = front
         self.back = back
@@ -56,7 +58,7 @@ def page_count(file: Path) -> int:
 
 
 def merge(front: Path, back: Path, dest: Path, back_reversed: bool = True) -> int:
-    """Interleaves front and back sides into F1, B1, F2, B2 …
+    """Interleaves front and back sides into F1, B1, F2, B2, and so on.
 
     back_reversed=True is the normal case for a feeder without duplex: after the first pass the stack was turned
     over as a whole, so the back side of the last sheet comes first.
@@ -87,8 +89,11 @@ _COLOR_SPACE = {"L": "/DeviceGray", "RGB": "/DeviceRGB"}
 
 
 def pdf_from_jpegs(files: Sequence[Path], dpi: int, dest: Path) -> int:
-    """Writes a PDF with one page per JPEG file. The image data is embedded unchanged (DCTDecode), i.e. not
-    re-encoded. The page size follows from pixel dimensions and resolution."""
+    """Writes a PDF with one page per JPEG file.
+
+    The image data is embedded unchanged (DCTDecode), i.e. not re-encoded. The page size follows from pixel
+    dimensions and resolution.
+    """
     if not files:
         raise PdfInputError(M("pdf.no_scans"))
     dest.parent.mkdir(parents=True, exist_ok=True)
@@ -158,8 +163,11 @@ def save_preview(image: Image.Image, large: Path, thumb: Path) -> None:
 
 
 def rotate_preview(image: Image.Image, angle: float) -> Image.Image:
-    """The preview image of a deskewed page: rotated counter-clockwise by `angle` degrees around the page centre,
-    same size, corners white. Matches what create_document does in the PDF."""
+    """The preview image of a deskewed page.
+
+    Rotated counter-clockwise by `angle` degrees around the page centre, same size, corners white. Matches
+    what create_document does in the PDF.
+    """
     return image.rotate(angle, resample=Image.Resampling.BICUBIC, fillcolor="white")
 
 
@@ -170,8 +178,11 @@ def ai_image(
     crop: Sequence[float] | None = None,
     stretch: Sequence[float] | None = None,
 ) -> bytes:
-    """Downscaled JPEG for the AI analysis: cropped and rotated as the user has set it, and with raised contrast
-    if the page is faint (stretch, see contrast.levels)."""
+    """Downscaled JPEG for the AI analysis.
+
+    Cropped and rotated as the user has set it, and with raised contrast if the page is faint (stretch, see
+    contrast.levels).
+    """
     with Image.open(large) as image:
         image = crop_image(contrast.apply(image.convert("RGB"), stretch), list(crop) if crop else None)
         if turn % 360:

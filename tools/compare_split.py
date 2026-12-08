@@ -88,6 +88,7 @@ def evaluate(batch: Batch, verdicts: dict) -> Deviation:
 
 
 def load_batches(data_dir: Path, include_all: bool, only: list[str]) -> list[Batch]:
+    """Loads the batches to compare: imported ones, all with `include_all`, or only the IDs in `only`."""
     batch = []
     for file in sorted((data_dir / "batches").glob("*/state.json")):
         s = Batch.model_validate_json(file.read_text(encoding="utf-8"))
@@ -102,6 +103,7 @@ def load_batches(data_dir: Path, include_all: bool, only: list[str]) -> list[Bat
 
 
 def asker_for(settings: Settings, data_dir: Path, batch: Batch) -> AskFn:
+    """An AskFn that judges the candidate pages of `batch` with the given settings."""
     ids = candidates(batch)
     by_id = {s.id: s for s in batch.pages}
 
@@ -133,6 +135,7 @@ def with_setting(base: Settings, text: str) -> Settings:
 
 
 def main() -> int:
+    """Runs the comparison and prints the results. Returns the exit code."""
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("scan_settings", nargs="*", help="model:effort:image size, e.g. claude-haiku-5-5::768")
     parser.add_argument("--all", action="store_true", help="also batches that are not imported yet")

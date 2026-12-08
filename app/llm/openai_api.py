@@ -43,6 +43,8 @@ def content(parts: list[Part]) -> list[dict]:
 
 
 class OpenAIProvider:
+    """Provider for the OpenAI API or a compatible server (experimental)."""
+
     name = "openai"
     # Models without reasoning reject the parameter, so it is only sent when SPLIT_EFFORT is set
     effort_levels = ("low", "medium", "high")
@@ -62,6 +64,7 @@ class OpenAIProvider:
 
     @property
     def label(self) -> Message:
+        """Name of the service inside a message: OpenAI itself or the host of a compatible server."""
         if self.host == OPENAI_HOST:
             return M("ai.provider.openai")
         return M("ai.provider.compatible", host=self.host)
@@ -78,6 +81,7 @@ class OpenAIProvider:
         timeout: float | None = None,
         hint: Message = HINT_SPLIT,
     ) -> tuple[T, Usage]:
+        """One request with a structured answer, see Provider.ask."""
         client = self._client.with_options(timeout=timeout) if timeout else self._client
         options: dict = {"reasoning_effort": effort} if effort else {}
         try:
@@ -122,6 +126,7 @@ class OpenAIProvider:
         return choice.message.parsed, usage
 
     def check(self) -> None:
+        """Checks that the service is reachable and has the model, see Provider.check."""
         client = self._client.with_options(timeout=CHECK_TIMEOUT_S, max_retries=0)
         try:
             try:

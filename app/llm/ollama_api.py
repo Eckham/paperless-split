@@ -45,6 +45,8 @@ def messages(system: str, parts: list[Part]) -> list[dict]:
 
 
 class OllamaProvider:
+    """Provider for an Ollama server with a vision model (experimental)."""
+
     name = "ollama"
     effort_levels = ("low", "medium", "high")
 
@@ -64,6 +66,7 @@ class OllamaProvider:
 
     @property
     def label(self) -> Message:
+        """Name of the service inside a message."""
         return M("ai.provider.ollama")
 
     def ask[T: BaseModel](
@@ -78,6 +81,7 @@ class OllamaProvider:
         timeout: float | None = None,
         hint: Message = HINT_SPLIT,
     ) -> tuple[T, Usage]:
+        """One request with a structured answer, see Provider.ask."""
         body: dict = {
             "model": self.model,
             "messages": messages(system, parts),
@@ -111,6 +115,7 @@ class OllamaProvider:
             raise AiError(M("ai.unreadable")) from error
 
     def check(self) -> None:
+        """Checks that the server is reachable and has the model, see Provider.check."""
         data = self._post("/api/show", {"model": self.model}, CHECK_TIMEOUT_S)
         capabilities = data.get("capabilities")
         # Older servers do not report capabilities: then the first analysis shows whether the model sees images

@@ -31,6 +31,8 @@ __all__ = [  # AiError, ResponseTruncated and Usage are part of this module's in
 
 
 class PageVerdict(BaseModel):
+    """The AI's verdict on one page: does it start a new document, and why."""
+
     page: int
     starts_new_document: bool
     confidence: Confidence
@@ -40,6 +42,8 @@ class PageVerdict(BaseModel):
 
 
 class WindowResult(BaseModel):
+    """The AI's answer for one window: one verdict per page."""
+
     pages: list[PageVerdict]
 
 
@@ -126,6 +130,7 @@ class Asker:
         self._language = language
 
     def __call__(self, positions: list[int]) -> tuple[WindowResult, Usage]:
+        """Asks the AI about the pages at `positions` (0-based) and returns its verdicts and the usage."""
         parts = page_images(positions, self._image_for, self._language)
         first, last = positions[0] + 1, positions[-1] + 1
         direction = (

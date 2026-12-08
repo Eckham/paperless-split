@@ -80,8 +80,10 @@ def gain(black: int, paper: Sequence[int]) -> float:
 
 
 def measure(image: Image.Image, min_gain: float = MIN_GAIN) -> Measurement | None:
-    """Measures a page. Returns the measurements if the print is faint, otherwise None (strong print, blank
-    page, photo)."""
+    """Measures a page.
+
+    Returns the measurements if the print is faint, otherwise None (strong print, blank page, photo).
+    """
     rgb = image.convert("RGB")
     width, height = rgb.size
     margin_x, margin_y = round(width * _BORDER), round(height * _BORDER)

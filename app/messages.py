@@ -544,6 +544,7 @@ class Message(BaseModel):
     values: dict[str, Any] = Field(default_factory=dict)
 
     def text(self, language: str = DEFAULT) -> str:
+        """The message in `language`, or in the default language if there is no text for it."""
         return text(self.code, language, **self.values)
 
     def __str__(self) -> str:
@@ -555,6 +556,11 @@ Text = str | Message
 
 
 def M(code: str, **values: Any) -> Message:  # short because it appears in many places
+    """Creates a message from a code in TEXTS and values for its placeholders.
+
+    Raises:
+        KeyError: The code does not exist, so a typo shows up at once and not only when the text is shown.
+    """
     if code not in TEXTS:
         raise KeyError(f"Unknown message code: {code}")
     return Message(code=code, values=values)
@@ -569,6 +575,7 @@ def _value(value: Any, language: str) -> Any:
 
 
 def text(code: str, language: str = DEFAULT, **values: Any) -> str:
+    """Text for a message code in `language`, with the placeholders filled in."""
     entry = TEXTS[code]
     template = entry.get(language) or entry[DEFAULT]
     return template.format_map(_Values(language, {k: _value(v, language) for k, v in values.items()}))

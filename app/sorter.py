@@ -81,15 +81,21 @@ class PageProfile(BaseModel):
 
 
 class ProfileResult(BaseModel):
+    """The AI's answer when reading a window: one profile per page."""
+
     pages: list[PageProfile]
 
 
 class Move(BaseModel):
+    """A page the AI moved, with a short reason."""
+
     page: int
     reason: str
 
 
 class Ordering(BaseModel):
+    """The AI's answer for the reading order of the whole range."""
+
     pages: list[int]  # all page numbers in reading order
     moves: list[Move]  # a short reason per moved page
 
@@ -312,8 +318,11 @@ def sort_pages(
         return result
 
     def read_window(window: list[int], extra: dict[int, int]) -> tuple[dict[int, PageProfile], Usage]:
-        """Read one window. If the answer is truncated (densely printed pages, a lot of thinking), halve the
-        window and ask both halves separately, down to a single page if necessary."""
+        """Read one window.
+
+        If the answer is truncated (densely printed pages, a lot of thinking), halve the window and ask both
+        halves separately, down to a single page if necessary.
+        """
         try:
             reply, usage = read(window, extra)
         except ResponseTruncated:
@@ -453,6 +462,7 @@ class Sorter:
         self._image_for = image_for
 
     def read(self, positions: list[int], extra: dict[int, int]) -> tuple[ProfileResult, Usage]:
+        """ReadFn: reads the profiles of the pages at `positions`, shown with the extra rotation in `extra`."""
         parts = page_images(
             positions, lambda position: self._image_for(position, extra.get(position, 0)), self._language
         )
@@ -469,6 +479,7 @@ class Sorter:
         )
 
     def arrange(self, profiles: list[PageProfile]) -> tuple[Ordering, Usage]:
+        """ArrangeFn: asks the AI for the reading order of the pages described by `profiles`."""
         # The AI gets the pages numbered from 1 as they lie now: after reversing a section the numbers would
         # otherwise run downwards and read like a hint at the right order.
         # For the same reason the sheets are numbered in the order in which they occur.

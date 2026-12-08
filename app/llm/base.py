@@ -35,6 +35,8 @@ class ResponseTruncated(AiError):
 
 @dataclass
 class Usage:
+    """Tokens a request used, input and output. Can be added up with +=."""
+
     input: int = 0
     output: int = 0
 
@@ -46,11 +48,15 @@ class Usage:
 
 @dataclass(frozen=True)
 class TextPart:
+    """Text in the user message of a request."""
+
     text: str
 
 
 @dataclass(frozen=True)
 class ImagePart:
+    """A page image (JPEG) in the user message of a request."""
+
     jpeg: bytes
 
 

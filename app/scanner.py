@@ -70,6 +70,8 @@ class ScannerError(Exception):
 
 @dataclass(frozen=True)
 class ScanSettings:
+    """Settings for one scan pass."""
+
     color: bool = True
     dpi: int = 300
     source: str = SOURCE_FEEDER  # or SOURCE_FLATBED: one page from the flatbed
@@ -77,6 +79,8 @@ class ScanSettings:
 
 @dataclass(frozen=True)
 class Capabilities:
+    """What the scanner can do, as it reports in its eSCL capabilities."""
+
     model: str
     feeder: bool
     flatbed: bool
@@ -87,6 +91,8 @@ class Capabilities:
 
 @dataclass(frozen=True)
 class ScannerState:
+    """Current state of the scanner and its feeder."""
+
     ready: bool  # the device accepts a new job
     feeder: str  # one of the FEEDER_* constants
     raw: str  # state as the device names it, for logging and troubleshooting
@@ -94,6 +100,8 @@ class ScannerState:
 
 @dataclass(frozen=True)
 class JobState:
+    """State of a scan job on the device."""
+
     condition: str  # Pending, Processing, Completed, Canceled, Aborted
     reasons: tuple[str, ...]
     pages: int
@@ -153,6 +161,7 @@ class ScannerClient:
         self._wait = wait_for
 
     def close(self) -> None:
+        """Closes the HTTP connections."""
         self._http.close()
 
     # --- HTTP and XML ------------------------------------------------------
@@ -179,6 +188,7 @@ class ScannerClient:
     # --- Status ------------------------------------------------------------
 
     def capabilities(self) -> Capabilities:
+        """Reads the capabilities of the device (feeder, flatbed, resolutions, colour modes)."""
         root = self._xml("/eSCL/ScannerCapabilities")
         feeder = root.find("scan:Adf/scan:AdfSimplexInputCaps", _NS)
         resolutions = sorted(
@@ -198,6 +208,7 @@ class ScannerClient:
         )
 
     def state(self) -> ScannerState:
+        """Reads the current state of the device and its feeder."""
         root = self._xml("/eSCL/ScannerStatus")
         status = _text(root, "pwg:State")
         adf = _text(root, "scan:AdfState")

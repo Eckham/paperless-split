@@ -250,6 +250,7 @@ class Inbox:
     # --- Status ------------------------------------------------------------
 
     def state(self) -> dict[str, Any]:
+        """Status of the inbox folder for the interface: folder, waiting files and rejected files."""
         return {
             "active": True,
             "folder": str(self.folder),

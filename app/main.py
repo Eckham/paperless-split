@@ -78,6 +78,7 @@ class LocalizedResponse(JSONResponse):
     """JSON response in which every message (app/messages.py) is in the language of the request."""
 
     def render(self, content: Any) -> bytes:
+        """Renders the content as JSON with every message translated."""
         return super().render(translate(jsonable_encoder(content), current_language.get()))
 
 
@@ -92,6 +93,7 @@ class LanguageMiddleware:
         self.app = app
 
     async def __call__(self, scope, receive, send) -> None:
+        """Sets the language for this request and passes it on."""
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
@@ -116,6 +118,7 @@ class SizeLimit:
         self.max_bytes = max_bytes
 
     async def __call__(self, scope, receive, send) -> None:
+        """Passes the request on and answers 413 as soon as the body exceeds the limit."""
         if scope["type"] != "http" or not scope["path"].startswith("/api/"):
             await self.app(scope, receive, send)
             return
@@ -172,8 +175,11 @@ def summary(batch: Batch, settings: Settings) -> dict[str, Any]:
 
 
 def _origin_allowed(request: Request, origin: str, allowed: tuple[str, ...]) -> bool:
-    """With ALLOWED_ORIGINS only those origins count. Without, the origin must be the host the request was
-    sent to (behind a reverse proxy: the forwarded host), i.e. the page the interface was loaded from."""
+    """Tells whether a writing request may come from `origin`.
+
+    With ALLOWED_ORIGINS only those origins count. Without, the origin must be the host the request was
+    sent to (behind a reverse proxy: the forwarded host), i.e. the page the interface was loaded from.
+    """
     if allowed:
         return origin in allowed
     host = (request.headers.get("x-forwarded-host") or request.headers.get("host", "")).split(",")[0].strip()
@@ -181,6 +187,12 @@ def _origin_allowed(request: Request, origin: str, allowed: tuple[str, ...]) -> 
 
 
 def create_app(settings: Settings | None = None, worker: jobs.Worker | None = None) -> FastAPI:
+    """Builds the FastAPI app with all routes, middleware and the background worker.
+
+    Args:
+        settings: Settings to use instead of reading the environment (for tests).
+        worker: Worker to use instead of a new one (for tests).
+    """
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     # httpx logs every request; the interface polls the scanner every few seconds
     logging.getLogger("httpx").setLevel(logging.WARNING)
@@ -213,9 +225,11 @@ def create_app(settings: Settings | None = None, worker: jobs.Worker | None = No
 
     @app.middleware("http")
     async def guard_writes(request: Request, call_next):
-        """Writing calls only from the app's own interface: its own Origin (or one from ALLOWED_ORIGINS) and a
-        custom header that foreign sites cannot set without CORS permission. Protects a session logged in
-        through the reverse proxy."""
+        """Allows writing calls only from the app's own interface.
+
+        Requires its own Origin (or one from ALLOWED_ORIGINS) and a custom header that foreign sites cannot
+        set without CORS permission. Protects a session logged in through the reverse proxy.
+        """
         if request.method not in ("GET", "HEAD", "OPTIONS") and request.url.path.startswith("/api/"):
             origin = request.headers.get("origin", "").rstrip("/")
             if origin and not _origin_allowed(request, origin, settings.allowed_origins):
@@ -259,10 +273,12 @@ def create_app(settings: Settings | None = None, worker: jobs.Worker | None = No
 
     @app.get("/api/health")
     def health() -> dict[str, str]:
+        """Liveness check for the container health check."""
         return {"status": "ok"}
 
     @app.get("/api/batches")
     def listing() -> list[dict[str, Any]]:
+        """All batches with their key figures, newest first."""
         return [summary(s, settings) for s in store.all()]
 
     @app.post("/api/batches", status_code=201)
@@ -274,6 +290,7 @@ def create_app(settings: Settings | None = None, worker: jobs.Worker | None = No
         back: UploadFile | None = File(None),
         files: list[UploadFile] = File(default_factory=list),
     ) -> dict[str, Any]:
+        """Creates a batch from uploaded PDFs: front and back side for "two_pass", one or more files for "single"."""
         name = " ".join(name.split())
         if not name:
             raise HTTPException(422, M("batch.name_missing"))
@@ -317,11 +334,13 @@ def create_app(settings: Settings | None = None, worker: jobs.Worker | None = No
 
     @app.get("/api/batches/{batch_id}")
     def fetch(batch_id: str) -> dict[str, Any]:
+        """Full state of a batch with its key figures."""
         batch = store.load(batch_id)
         return {**batch.model_dump(mode="json"), "metrics": summary(batch, settings)}
 
     @app.delete("/api/batches/{batch_id}", status_code=204)
     def delete(batch_id: str) -> None:
+        """Deletes a batch; 409 while documents are on their way to Paperless."""
         try:
             store.delete(batch_id)
         except BatchBusy as error:
@@ -357,6 +376,7 @@ def create_app(settings: Settings | None = None, worker: jobs.Worker | None = No
 
     @app.get("/api/batches/{batch_id}/pages/{page}/{kind}")
     def image(batch_id: str, page: int, kind: str) -> FileResponse:
+        """Preview image of a page (kind: one of IMAGE_KINDS); cached by the browser, the images never change."""
         if kind not in IMAGE_KINDS or not 1 <= page <= 9999:
             raise HTTPException(404)
         file = store.image(batch_id, page, kind)
@@ -401,10 +421,12 @@ def create_app(settings: Settings | None = None, worker: jobs.Worker | None = No
 
     @app.get("/api/scanner")
     def scanner() -> dict[str, Any]:
+        """State of the scanner; queries the device on every call."""
         return scanner_state()
 
     @app.post("/api/scans", status_code=201)
     def create_scan(payload: ScanCreateInput) -> dict[str, Any]:
+        """Creates a batch that is filled at the scanner."""
         if not settings.scanner_url:
             raise HTTPException(409, M("scan.no_scanner"))
         name = " ".join(payload.name.split())
@@ -422,6 +444,7 @@ def create_app(settings: Settings | None = None, worker: jobs.Worker | None = No
 
     @app.post("/api/batches/{batch_id}/scan/start", status_code=202)
     def start_scan(batch_id: str, payload: ScanStartInput) -> dict[str, Any]:
+        """Starts a scan pass for one side of the next or current bundle."""
         with store.edit(batch_id) as batch:
             if batch.status != BatchStatus.SCAN or batch.scan is None:
                 raise HTTPException(409, M("scan.not_scanning"))
@@ -440,6 +463,7 @@ def create_app(settings: Settings | None = None, worker: jobs.Worker | None = No
 
     @app.post("/api/batches/{batch_id}/scan/cancel", status_code=202)
     def cancel_scan(batch_id: str) -> dict[str, Any]:
+        """Asks the running scan pass to stop after the current page."""
         with store.edit(batch_id) as batch:
             if batch.status != BatchStatus.SCAN or batch.scan is None or not batch.scan.run.running:
                 raise HTTPException(409, M("scan.not_running"))
@@ -448,6 +472,7 @@ def create_app(settings: Settings | None = None, worker: jobs.Worker | None = No
 
     @app.post("/api/batches/{batch_id}/scan/discard")
     def discard_scan(batch_id: str, payload: ScanDiscardInput) -> dict[str, Any]:
+        """Discards back sides, the last page or the last bundle of a scan."""
         try:
             jobs.discard_scan(store, batch_id, payload.what)
         except ValueError as error:
@@ -456,6 +481,7 @@ def create_app(settings: Settings | None = None, worker: jobs.Worker | None = No
 
     @app.post("/api/batches/{batch_id}/scan/finish", status_code=202)
     def finish_scan(batch_id: str) -> dict[str, Any]:
+        """Ends scanning and starts preparing the batch."""
         with store.edit(batch_id) as batch:
             if batch.status != BatchStatus.SCAN or batch.scan is None:
                 raise HTTPException(409, M("scan.not_scanning"))
@@ -492,6 +518,7 @@ def create_app(settings: Settings | None = None, worker: jobs.Worker | None = No
 
     @app.put("/api/batches/{batch_id}/scan/{bundle}/{side}/{page}/crop")
     def set_scan_crop(batch_id: str, bundle: int, side: str, page: int, payload: CropInput) -> dict[str, Any]:
+        """Sets or removes the crop of a scanned page."""
         with store.edit(batch_id) as batch:
             scan = batch.scan
             if batch.status != BatchStatus.SCAN or scan is None:
@@ -508,6 +535,7 @@ def create_app(settings: Settings | None = None, worker: jobs.Worker | None = No
 
     @app.get("/api/batches/{batch_id}/scan/{bundle}/{side}/{page}/content")
     def scan_content(batch_id: str, bundle: int, side: str, page: int) -> dict[str, Any]:
+        """Suggested crop for a scanned page: the frame around its content."""
         try:
             return content_of(store.scan_image(batch_id, bundle, side, page, "full"))
         except ValueError:
@@ -517,6 +545,7 @@ def create_app(settings: Settings | None = None, worker: jobs.Worker | None = No
 
     @app.put("/api/batches/{batch_id}/review")
     def save_review(batch_id: str, payload: ReviewInput) -> dict[str, Any]:
+        """Saves the user's review: split points, rotation, deletion marks, titles, crops and deskewing."""
         with store.edit(batch_id) as batch:
             if batch.status != BatchStatus.REVIEW:
                 raise HTTPException(409, M("review.not_in_review"))
@@ -533,6 +562,7 @@ def create_app(settings: Settings | None = None, worker: jobs.Worker | None = No
 
     @app.post("/api/batches/{batch_id}/analyze", status_code=202)
     def start_analysis(batch_id: str) -> dict[str, Any]:
+        """Runs the AI split again, with reasons in the language of this request."""
         with store.edit(batch_id) as batch:
             if batch.status != BatchStatus.REVIEW:
                 raise HTTPException(409, M("analysis.review_only"))
@@ -558,6 +588,7 @@ def create_app(settings: Settings | None = None, worker: jobs.Worker | None = No
 
     @app.post("/api/batches/{batch_id}/sort/undo")
     def undo_sort(batch_id: str) -> dict[str, Any]:
+        """Restores the batch as it was before the last AI sort."""
         try:
             jobs.undo_sort(store, batch_id)
         except ValueError as error:
@@ -585,6 +616,7 @@ def create_app(settings: Settings | None = None, worker: jobs.Worker | None = No
 
     @app.post("/api/batches/{batch_id}/import", status_code=202)
     def start_import(batch_id: str, payload: ImportInput) -> dict[str, Any]:
+        """Builds the documents from the review and starts the import into Paperless."""
         with store.edit(batch_id) as batch:
             if batch.status != BatchStatus.REVIEW:
                 raise HTTPException(409, M("import.review_only"))
@@ -599,6 +631,7 @@ def create_app(settings: Settings | None = None, worker: jobs.Worker | None = No
 
     @app.post("/api/batches/{batch_id}/documents/{no}/retry", status_code=202)
     def retry(batch_id: str, no: int) -> dict[str, Any]:
+        """Imports one failed document again."""
         load_in_status(batch_id, BatchStatus.IMPORTING)
         try:
             jobs.retry_document(store, batch_id, no)
@@ -621,6 +654,7 @@ def create_app(settings: Settings | None = None, worker: jobs.Worker | None = No
 
     @app.post("/api/inbox/cleanup")
     def clear_rejected() -> dict[str, int]:
+        """Deletes the rejected files of the inbox folder."""
         if inbox is None:
             raise HTTPException(409, M("inbox.not_configured"))
         return {"deleted": inbox.clear_rejected()}
@@ -699,6 +733,7 @@ def create_app(settings: Settings | None = None, worker: jobs.Worker | None = No
 
     @app.get("/api/status")
     def status(recheck: bool = False) -> dict[str, Any]:
+        """Connection checks (cached for five minutes unless `recheck`), settings, storage and costs."""
         if recheck or connection_cache["value"] is None or time.monotonic() - connection_cache["when"] > 300:
             connection_cache["value"] = check_connections()
             connection_cache["when"] = time.monotonic()
@@ -744,6 +779,7 @@ def create_app(settings: Settings | None = None, worker: jobs.Worker | None = No
 
     @app.post("/api/cleanup")
     def clean_up() -> dict[str, int]:
+        """Deletes all imported batches now, without waiting for the retention period."""
         return {"deleted": jobs.clean_up(store, settings, immediately=True)}
 
     @app.api_route("/api/{rest:path}", methods=["GET", "POST", "PUT", "DELETE"], include_in_schema=False)

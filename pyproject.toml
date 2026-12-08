@@ -12,13 +12,19 @@ line-length = 120
 target-version = "py313"
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "B", "UP", "SIM", "C4", "RUF"]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "C4", "RUF", "D"]
 # RUF001–003: the German texts contain typographic characters (dashes, quotation marks)
-ignore = ["RUF001", "RUF002", "RUF003"]
+# D105/D107: magic methods and __init__ are described by their class
+ignore = ["RUF001", "RUF002", "RUF003", "D105", "D107"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
 
 [tool.ruff.lint.per-file-ignores]
 # FastAPI parameters with File()/Form() as default values are customary there
 "app/main.py" = ["B008"]
+# Test names describe what they check
+"tests/**" = ["D"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

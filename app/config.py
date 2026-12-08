@@ -37,6 +37,12 @@ def _bool(value: str) -> bool:
 
 @dataclass(frozen=True)
 class Settings:
+    """Settings of the service.
+
+    The defaults here apply when a variable is not set; from_env reads the environment.
+    See docs/configuration.md for the meaning of each variable.
+    """
+
     data_dir: Path = Path("/data")
     # Prompts per language: <prompt_dir>/<language>/<name>.md (see prompt). Names: split_prompt (AI split),
     # sort_profile_prompt and sort_order_prompt (AI sort, app/sorter.py)
@@ -125,6 +131,14 @@ class Settings:
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> Settings:
+        """Reads the settings from environment variables.
+
+        Args:
+            env: Variables to read instead of os.environ (for tests).
+
+        Raises:
+            ValueError: A variable has a value the service cannot use.
+        """
         e = os.environ if env is None else env
         d = cls()
 
