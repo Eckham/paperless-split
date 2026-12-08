@@ -47,11 +47,11 @@ class Deviation:
 def candidates(batch: Batch) -> list[int]:
     """IDs of the pages the AI gets to see: everything except the blank pages detected beforehand.
 
-    Matches jobs.analyze_batch: there _reset restores the separator sheets the AI removed, blank
+    Matches jobs.analyze_batch: there reset_split restores the separator sheets the AI removed, blank
     pages and pages deleted by the user stay removed.
     """
     clone = batch.model_copy(deep=True)
-    jobs._reset(clone)
+    jobs.reset_split(clone)
     return [s.id for s in clone.pages if not s.removed]
 
 
@@ -59,8 +59,8 @@ def evaluate(batch: Batch, verdicts: dict) -> Deviation:
     """Applies the verdicts as the service does and compares with the confirmed division in `batch`."""
     ids = candidates(batch)
     suggestion = batch.model_copy(deep=True)
-    jobs._reset(suggestion)
-    jobs._apply_verdicts(suggestion, ids, verdicts)
+    jobs.reset_split(suggestion)
+    jobs.apply_verdicts(suggestion, ids, verdicts)
 
     wanted = {s.id: s for s in batch.pages}
     result = Deviation(pages=len(ids))

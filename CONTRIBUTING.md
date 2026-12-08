@@ -37,7 +37,7 @@ on the interface.
 | `app/config.py` | settings from environment variables |
 | `app/models.py` | data model (batch, page, document) and the rules of splitting |
 | `app/store.py` | storage: `state.json`, `merged.pdf` and images per batch |
-| `app/jobs.py` | background work: scanning, preparation, analysis, sorting, dividing, import, clean-up |
+| `app/jobs/` | background work, one module per use case (`scan`, `prepare`, `analyze`, `sort`, `divide`, `importer`, `cleanup`); `worker.py` runs them in queues and threads |
 | `app/scanner.py` | scanner via eSCL |
 | `app/inbox.py` | inbox folder |
 | `app/pdf_ops.py`, `app/blank.py`, `app/skew.py`, `app/contrast.py` | PDF handling and page measurements, all without AI |

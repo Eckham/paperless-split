@@ -1,7 +1,7 @@
 """PDF processing: validate, interleave front and back sides, preview images, create single documents.
 
 Pages are always copied losslessly (pikepdf), never re-encoded. Rendering happens only for the preview (pypdfium2).
-pdfium is not thread-safe: render_pages() may only run in one thread at a time (see jobs.py).
+pdfium is not thread-safe: render_pages() may only run in one thread at a time (see app/jobs/worker.py).
 """
 
 from __future__ import annotations
