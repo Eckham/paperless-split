@@ -36,7 +36,7 @@ on the interface.
 | `app/main.py` | FastAPI app: middleware, error handling, wiring of the routers, static interface |
 | `app/api/` | REST API under `/api`, one router per area (`batches`, `scan`, `review`, `importing`, `system`); `context.py` hands settings, store and worker to the routes |
 | `app/config.py` | settings from environment variables |
-| `app/models.py` | data model (batch, page, document) and the rules of splitting |
+| `app/models.py` | data model (batch, page, document) and the rules of splitting; `app/api/schemas.py` holds the other API request bodies |
 | `app/store.py` | storage: `state.json`, `merged.pdf` and images per batch |
 | `app/jobs/` | background work, one module per use case (`scan`, `prepare`, `analyze`, `sort`, `divide`, `importer`, `cleanup`); `worker.py` runs them in queues and threads |
 | `app/scanner.py` | scanner via eSCL |

@@ -8,8 +8,9 @@ from fastapi import APIRouter, HTTPException
 
 from .. import jobs
 from ..messages import M, current_language, message_from
-from ..models import BatchStatus, DivideInput, ReviewInput, SortInput, apply_review
+from ..models import BatchStatus, ReviewInput, apply_review
 from .context import Ctx
+from .schemas import DivideInput, SortInput
 
 router = APIRouter(prefix="/api")
 

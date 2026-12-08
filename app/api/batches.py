@@ -12,9 +12,10 @@ from fastapi.responses import FileResponse
 
 from .. import pdf_ops
 from ..messages import M, current_language, message_from, with_filenames
-from ..models import NAME_MAX, BatchStatus, NameInput
+from ..models import NAME_MAX, BatchStatus
 from ..store import IMAGE_KINDS, BatchBusy
 from .context import Ctx, content_of
+from .schemas import NameInput
 
 router = APIRouter(prefix="/api")
 

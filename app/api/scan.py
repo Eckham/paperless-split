@@ -11,11 +11,7 @@ from .. import jobs
 from ..messages import M, current_language, message_from
 from ..models import (
     BatchStatus,
-    CropInput,
-    ScanCreateInput,
-    ScanDiscardInput,
     ScanRun,
-    ScanStartInput,
     ScanState,
     scan_begin,
     scan_key,
@@ -23,6 +19,7 @@ from ..models import (
 )
 from ..scanner import ScannerError
 from .context import AppContext, Ctx, content_of
+from .schemas import CropInput, ScanCreateInput, ScanDiscardInput, ScanStartInput
 
 router = APIRouter(prefix="/api")
 

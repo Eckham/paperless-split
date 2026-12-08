@@ -8,8 +8,9 @@ from fastapi import APIRouter, HTTPException
 
 from .. import jobs
 from ..messages import M, message_from
-from ..models import BatchStatus, ImportInput, build_documents
+from ..models import BatchStatus, build_documents
 from .context import Ctx
+from .schemas import ImportInput
 
 router = APIRouter(prefix="/api")
 
