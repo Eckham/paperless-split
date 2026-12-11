@@ -5,7 +5,7 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-- Updated: anthropic 2.17.0, fastapi 0.165.2, openai 3.65.0, pikepdf 10.18.4
+- Updated: anthropic 2.18.0, fastapi 0.165.2, openai 3.66.0, pikepdf 10.18.4
 - The image is now based on Python 3.15 (was 3.13)
 
 ## [0.3.0] - 2026-12-08
