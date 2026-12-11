@@ -2,7 +2,7 @@
 anthropic==2.17.0
 fastapi==0.165.2
 httpx==0.29.0
-openai==3.65.0
+openai==3.66.0
 pikepdf==10.18.4
 pillow==13.0.0
 pydantic==2.14.4
