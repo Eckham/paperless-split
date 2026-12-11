@@ -1,6 +1,6 @@
 # PaperlessSplit: FastAPI service. Deliberately single-stage and without BuildKit syntax, so that the legacy
 # builder can build it too.
-FROM python:3.13-slim
+FROM python:3.15-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
