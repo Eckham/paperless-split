@@ -5,6 +5,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+- Updated: anthropic 2.17.0, fastapi 0.165.2, openai 3.65.0, pikepdf 10.18.4
+
 ## [0.3.0] - 2026-12-08
 
 - Every language is now one folder, `locales/<code>/`, with interface texts, server messages, AI request texts and
