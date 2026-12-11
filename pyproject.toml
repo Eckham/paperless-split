@@ -1,6 +1,6 @@
 [project]
 name = "paperless-split"
-version = "0.3.0"
+version = "0.3.1"
 description = "Split scanned paper stacks into documents with AI, review them and import them into paperless-ngx"
 requires-python = ">=3.13"
 license = "MIT"
